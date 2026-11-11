@@ -1,5 +1,5 @@
-# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v265-vulkan-b11804).
-# Schema: https://github.com/mostlygeek/llama-swap/blob/v265/docs/config.example.yaml
+# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v272-vulkan-b12282).
+# Schema: https://github.com/mostlygeek/llama-swap/blob/v272/docs/config.example.yaml
 # Rationale for quants and flags: docs/models.md. Files come from bin/llm-pull (llama-swap/models.lock.yaml).
 
 healthCheckTimeout: 1230 # gpu-guard wait for ComfyUI (max 600) + cold load of a 20 GB model from disk (600) + /free

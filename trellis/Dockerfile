@@ -1,5 +1,5 @@
 # TRELLIS.2 (image -> textured 3D mesh) for the RX 7800 XT (gfx1101), as ComfyUI custom nodes.
-# Derived from comfyui-rocm:0.39.2 (torch 2.14.1+rocm7.2, ComfyUI v0.39.2); that image stays untouched.
+# Derived from comfyui-rocm:0.45.2 (torch 2.14.1+rocm7.2, ComfyUI v0.45.2); that image stays untouched.
 # Install: our own install.sh (every git clone pinned, gfx1101 targets); the recipe follows the one validated on RDNA3
 # by toastmanAu/trellis-2-rocm-comfyui @2c93cb94.
 # Spec and numbers: docs/trellis.md. Weights are NOT baked in: models/Trellis2 is a volume (~/llm/trellis/models).
@@ -7,7 +7,7 @@
 # installed; licence-stubs/ satisfies their module-level imports and raises on use. Colour is baked on vertices.
 # The base is its own pin: it moves only when TRELLIS is deliberately updated. A ComfyUI update builds a new
 # comfyui-rocm tag and must NOT delete this one (bin/check-updates reports 'trellis base').
-ARG COMFY_BASE=comfyui-rocm:0.39.2
+ARG COMFY_BASE=comfyui-rocm:0.45.2
 FROM ${COMFY_BASE}
 USER root
 ARG ROCM_APT=7.2

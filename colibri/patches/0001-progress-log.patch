@@ -1,6 +1,8 @@
+diff --git a/c/openai_server.py b/c/openai_server.py
+index 6d9b3add..c31167c9 100644
 --- a/c/openai_server.py
 +++ b/c/openai_server.py
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,7 @@ import codecs
  import collections
  import contextlib
  import hashlib
@@ -8,7 +10,7 @@
  import json
  import math
  import mimetypes
-@@ -33,6 +34,7 @@
+@@ -33,6 +34,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
  
  
  HERE = Path(__file__).resolve().parent
@@ -16,7 +18,7 @@
  
  
  def default_engine(family=None):
-@@ -6147,6 +6149,32 @@
+@@ -7870,6 +7872,32 @@ class APIServer(ThreadingHTTPServer):
      def generate(self, prompt, max_tokens, temperature, top_p, on_text, *args, **kwargs):
          started = time.monotonic()
          first_output = False
@@ -49,7 +51,7 @@
  
          def measured(callback):
              def feed(text):
-@@ -6154,16 +6182,28 @@
+@@ -7877,16 +7905,28 @@ class APIServer(ThreadingHTTPServer):
                  if text and not first_output:
                      first_output = True
                      self.scheduler.observe_timing("first_output_seconds", time.monotonic() - started)
@@ -63,8 +65,8 @@
 +            sys.stderr.write("[progress] #%d started: prompt %d chars, max %s tokens\n"
 +                             % (progress_id, len(prompt), max_tokens))
          try:
-             return self.engine.generate(prompt, max_tokens, temperature, top_p,
-                                         measured(on_text), *args, **kwargs)
+             stats = self.engine.generate(prompt, max_tokens, temperature, top_p,
+                                          measured(on_text), *args, **kwargs)
          finally:
              self.scheduler.observe_timing("engine_call_seconds", time.monotonic() - started)
 +            if progress_every > 0:
@@ -75,6 +77,6 @@
 +                                    (first_at if first_at is not None else end) - progress_started,
 +                                    decode, (pieces - 1) / decode if pieces > 1 and decode > 0 else 0.0,
 +                                    end - progress_started))
+         self.note_prompt_size(prompt, stats, kwargs.get("image") is not None)
+         return stats
  
-     def process_request(self, request, client_address):
-         """Refuse past the caps instead of spawning an unbounded thread."""

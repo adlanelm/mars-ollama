@@ -38,7 +38,7 @@ Download to `~/llm/colibri/models/`.
 
 ### Option A (preferred): bind-mount into llama-swap
 
-colibri is built from source (v2.0.0, `make qwen38 VK=1`) inside a throwaway container of the llama-swap image, so nothing is installed on the host. The output tree is bind-mounted into llama-swap; no docker socket is needed. `coli` is a Python launcher (llama-swap's image ships python3.14) that spawns the C engine `c/qwen38`.
+colibri is built from source (v2.1.0, `make qwen38 VK=1`) inside a throwaway container of the llama-swap image, so nothing is installed on the host. The output tree is bind-mounted into llama-swap; no docker socket is needed. `coli` is a Python launcher (llama-swap's image ships python3.14) that spawns the C engine `c/qwen38`.
 
 Applied (2026-10-11): the `colibri-big` entry and its `chat` group membership in [../llama-swap/config.yaml](../llama-swap/config.yaml), and two volumes on the `llama-swap` service in [../docker-compose.yaml](../docker-compose.yaml): `$HOME/llm/colibri/bin:/colibri:ro,Z` and `$HOME/llm/colibri/models:/colibri-models:Z` (read-write: colibri writes `.coli_kv`, `.coli_usage`, `.coli_ssd` there). `healthCheckTimeout` stayed at 600.
 
@@ -92,7 +92,7 @@ Run after the download, in a throwaway container, with no GPU device passed:
 
 ```bash
 docker run --rm --entrypoint python3 -v ~/llm/colibri/bin:/colibri:ro -v ~/llm/colibri/models:/colibri-models:ro \
-  ghcr.io/mostlygeek/llama-swap:v265-vulkan-b11804 -B /colibri/c/coli plan --model /colibri-models/qwen38-flash-next --ram 18 --ctx 8192 --gpu none
+  ghcr.io/mostlygeek/llama-swap:v272-vulkan-b12282 -B /colibri/c/coli plan --model /colibri-models/qwen38-flash-next --ram 18 --ctx 8192 --gpu none
 ```
 
 Output: *not yet recorded* (download unfinished).
@@ -113,14 +113,14 @@ Containerised; nothing installed on the host. The script is [`colibri/build.sh`]
 
 ```bash
 docker run --rm --entrypoint bash -v $PWD/colibri:/src:ro,Z -v ~/llm/colibri/bin:/out:Z \
-  ghcr.io/mostlygeek/llama-swap:v265-vulkan-b11804 -c 'mkdir -p /work; bash /src/build.sh'
+  ghcr.io/mostlygeek/llama-swap:v272-vulkan-b12282 -c 'mkdir -p /work; bash /src/build.sh'
 # build.sh: apt-get install git build-essential libvulkan-dev glslc libomp-dev
-#           git clone --branch v2.0.0 https://github.com/JustVugg/colibri, git apply colibri/patches/*.patch
+#           git clone --branch v2.1.0 https://github.com/JustVugg/colibri, git apply colibri/patches/*.patch
 #           cd c && make qwen38 VK=1; copy the tree (without .git) to /out, chown 1000:1000
 ```
 
 - The llama-swap image is Ubuntu 26.04.1, so the glibc matches exactly. The release tarball was not used.
-- Tag v2.0.0 is an annotated tag; it resolves to commit `bf2442915d6e3dd4cdfd2eb9c2a3d2aa44a25850`.
+- Tag v2.1.0 is an annotated tag; it resolves to commit `704a3f68184b78367a04cb5526e428dc2f90f05b`.
 - The engine is built with `-march=native`: it runs on this Ryzen 7 7700 only (fine for this host; rebuild if the CPU changes).
 - Needs only libm, libgomp and libc at link time; Vulkan is loaded with dlopen (libvulkan.so.1 is in the image).
 - `ldd /colibri/c/qwen38` and `coli --help` verified inside the llama-swap image. No GPU was used.

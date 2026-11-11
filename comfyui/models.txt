@@ -15,7 +15,7 @@ Comfy-Org/Krea-2 diffusion_models/krea2_turbo_fp8_scaled.safetensors diffusion_m
 Comfy-Org/Krea-2 text_encoders/qwen3vl_4b_fp8_scaled.safetensors text_encoders eb1eddd3983a54678545a9b2c178c5853b30f7be 54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094
 Comfy-Org/Krea-2 vae/qwen_image_vae.safetensors vae eb1eddd3983a54678545a9b2c178c5853b30f7be a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f
 # Qwen-Image-Edit-2511 (Apache-2.0): GGUF Q4_K_M fits 16 GB (fp8 is 20.5 GB); needs city96/ComfyUI-GGUF
-unsloth/Qwen-Image-Edit-2511-GGUF qwen-image-edit-2511-Q4_K_M.gguf unet 0d33d9692b4b26212297240d87b0d4719aa4fd06 8677bac90627adbbc11efab87b1870e701c4eb3689ee865a3de8ab81b705a723
+unsloth/Qwen-Image-Edit-2511-GGUF qwen-image-edit-2511-Q4_K_M.gguf unet 52838251db242ddd8e8d0118de36c71006d7c397 07951f61941a81e236cbd4a9b6f250d49626b3ba518f260135bf2e01a87cf1c8
 Comfy-Org/Qwen-Image_ComfyUI split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors text_encoders 1f12b17be14c89b026c51a91d67c32f84bb047bc cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4
 # krita-ai-diffusion v1.53.0 (docs/krita.md): filenames/folders as in the plugin's ai_diffusion/presets/models.json
 # required for every architecture: upscalers and the inpaint pre-fill model.

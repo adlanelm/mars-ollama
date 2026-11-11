@@ -2,7 +2,7 @@
 # FEASIBILITY TEST ONLY (2026-10-12), see docs/skintokens.md. Code = PR #14 head (ROCm/CPU support, unmerged),
 # flash-attn replaced by PyTorch SDPA by that PR. Python 3.11 because bpy (Blender as a module) has no cp312 wheel
 # before 5.1, and 5.1+ is cp313 only. Weights are NOT in the image: ~/llm/skintokens/{experiments,models} are mounted.
-FROM ghcr.io/astral-sh/uv:0.12.24 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
 FROM ubuntu:24.04
 # PR14_BASE=273b691d35989d71cd17ff2895fdc735097b92d1  (upstream main the PR sits on; bin/check-updates reports when main moves)
 ARG SKINTOKENS_COMMIT=b576ed8d0ee5d68d45474e9f9546a9597fa8ce4b

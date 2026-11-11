@@ -3,7 +3,7 @@ services:
   # LLAMA-SWAP + llama.cpp (Vulkan) — replaces ollama, see ROADMAP.md
   # ─────────────────────────────────────────────────────────────
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:v265-vulkan-b11804
+    image: ghcr.io/mostlygeek/llama-swap:v272-vulkan-b12282
     container_name: llama-swap
     entrypoint: ["/app/llama-swap", "-config", "/config/config.yaml", "-listen", ":11434"] # no -watch-config: a reload restarts models mid-request (502s); apply edits with `docker compose restart llama-swap`
     mem_limit: 28g
@@ -17,7 +17,7 @@ services:
       - $HOME/llm/models:/models:ro,Z
       - $HOME/llm/llama-cache:/cache:Z
       - ./llama-swap:/config:ro,Z # a directory, not the file: editors replace the inode, a file mount would go stale
-      - $HOME/llm/colibri/bin:/colibri:ro,Z # colibri v2.0.0 tree + qwen38 engine (VK=1) + shaders
+      - $HOME/llm/colibri/bin:/colibri:ro,Z # colibri v2.1.0 tree + qwen38 engine (VK=1) + shaders
       - $HOME/llm/colibri/models:/colibri-models:Z # read-write: colibri writes .coli_kv/.coli_usage/.coli_ssd here
     networks:
       ollama:
@@ -44,7 +44,7 @@ services:
   # KOKORO TTS (CPU only, no GPU) — OpenAI-compatible /v1/audio/speech for Open Notebook podcasts on jupiter, see docs/kokoro.md
   # ─────────────────────────────────────────────────────────────
   kokoro:
-    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.9.2@sha256:cbcc28802fb5d1eaaba8b91e38b0e872a669e85831c513cf6a29c709cbe25405
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
     container_name: kokoro
     # Idle stop inside the container: kokoro/idle-proxy.py holds :8880, starts the image's ./entrypoint.sh on 127.0.0.1:8881
     # at the first request (~7 s) and stops it after 15 min without connections (the loaded model held 1.3-2.4 GiB while idle)
@@ -58,8 +58,7 @@ services:
       - TORCH_NUM_THREADS=6
       - OMP_NUM_THREADS=6
       - MKL_NUM_THREADS=6
-      - MALLOC_ARENA_MAX=2             # glibc per-thread arenas (52 threads) fragmented the heap to the 3g limit and got OOM-killed
-      - MALLOC_TRIM_THRESHOLD_=131072  # return freed memory to the OS sooner
+      # no MALLOC_ARENA_MAX/TRIM_THRESHOLD_ here: since v0.10.0 the image LD_PRELOADs jemalloc (tuned via its MALLOC_CONF), glibc tunables would not apply
       - IDLE_PROXY_IDLE_SEC=900
     ports:
       - "8880:8880" # LAN: the k3s cluster on jupiter reaches http://mars.internal:8880/v1
@@ -79,7 +78,7 @@ services:
   comfyui:
     profiles: ["comfy"]
     build: ./comfyui
-    image: comfyui-rocm:0.40.0
+    image: comfyui-rocm:0.45.2
     container_name: comfyui
     # Same args as the Dockerfile CMD plus --reserve-vram: keeps the card's whole-card peak under ~15 GiB so the KDE desktop is not squeezed (docs/gpu-switching.md)
     command: ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--use-pytorch-cross-attention", "--disable-pinned-memory", "--cache-ram", "6", "--reserve-vram", "1.5"]
@@ -111,7 +110,7 @@ services:
   comfyui-trellis:
     profiles: ["trellis"]
     build: ./trellis
-    image: comfyui-trellis2-rocm:0.39.2-b3b9e95-clean
+    image: comfyui-trellis2-rocm:0.45.2-b3b9e95-clean
     container_name: comfyui-trellis
     devices:
       - /dev/kfd
@@ -179,10 +178,12 @@ services:
   #  networks:
   #    - ollama
 
-  # Test only, not for clients: plain long-lived docling-serve for bench/docling-leak.sh. On 1.37 it keeps ~2.2 GiB VRAM and ratchets RAM
-  # per large PDF, so docling-proxy stays (bench/docling-2026-10-16.md). Re-run on a new release: `docker compose --profile docling-plain up -d docling`.
-  # DOCLING_LEAK_TESTED=v1.37.0  (bin/check-updates flags a newer docling-serve release). Re-test: free the GPU (stop ComfyUI, no chat model),
-  # `docker compose pull docling docling-proxy`, `--profile docling-plain up -d docling`, bench/docling-leak.sh on bench/make-synthetic-pdf.py
+  # Test only, not for clients: plain long-lived docling-serve for bench/docling-leak.sh. On 1.37 and 1.38.2 it keeps ~2.2 GiB VRAM and ratchets RAM
+  # per large PDF, so docling-proxy stays (bench/docling-2026-10-16.md, bench/docling-2026-11-11.md). Re-run on a new release: `docker compose --profile docling-plain up -d docling`.
+  # DOCLING_LEAK_TESTED=v1.38.2  (bin/check-updates flags a newer docling-serve release). Re-test: free the GPU (stop ComfyUI, no chat model),
+  # build the image locally (the -rocm image is not published: clone docling-serve at the release tag, tag the old image `docling-serve-rocm:<old-ver>`,
+  # `make docling-serve-rocm-image`, then `docker tag ghcr.io/docling-project/docling-serve-rocm:HEAD ghcr.io/docling-project/docling-serve-rocm:main`),
+  # `docker compose build docling-proxy`, `--profile docling-plain up -d docling`, bench/docling-leak.sh on bench/make-synthetic-pdf.py
   # PDFs, write bench/docling-YYYY-MM-DD.md, bump the marker, stop docling. Fixed (idle VRAM back to baseline, RAM levels off) -> consider dropping the proxy's child lifecycle.
   docling:
     profiles: ["docling-plain"]

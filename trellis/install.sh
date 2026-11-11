@@ -19,7 +19,7 @@ AERO_COMMIT=b3b9e951874c5fb5c936566c93b908299be08b2c       # Aero-Ex/ComfyUI-Tre
 CUMESH_COMMIT=d10e54c30ddd03d11472c1431693f985501c7966     # visualbruno/CuMesh
 FLEXGEMM_COMMIT=6dd94a859c26ee8246888502eada3dd8ad85532e   # JeffreyXiang/FlexGEMM
 TRELLIS2_COMMIT=75fbf0183001ed9876c8dbb35de6b68552ee08bd   # microsoft/TRELLIS.2 (only o-voxel is built)
-UTILS3D_COMMIT=83bfa5bda008803f6521ce9547f94023b8afeddd    # EasternJournalist/utils3d
+UTILS3D_COMMIT=eeafc2786ec603b2e4f491538c8f2583637905f5    # EasternJournalist/utils3d
 
 export ROCM_HOME="${ROCM_HOME:-/opt/rocm}"
 export HIP_HOME="$ROCM_HOME" CUDA_HOME="$ROCM_HOME"

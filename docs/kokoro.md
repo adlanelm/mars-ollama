@@ -9,7 +9,7 @@ Back to [README.md](README.md) · [architecture.md](architecture.md) · [license
 | Item | Value |
 |---|---|
 | Compose service / container | `kokoro` |
-| Image | `ghcr.io/remsky/kokoro-fastapi-cpu:v0.9.2@sha256:cbcc28802fb5d1eaaba8b91e38b0e872a669e85831c513cf6a29c709cbe25405` (Kokoro-FastAPI v0.9.2, multi-arch index digest) |
+| Image | `ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44` (Kokoro-FastAPI v0.10.0, multi-arch index digest) |
 | Port | host `8880` on `0.0.0.0` (container `8880`), reached from the k3s cluster on jupiter |
 | Limits | `mem_limit: 3g`, `cpus: "6"`, torch/OMP/MKL threads 6. Llama-swap keeps `cpus: "12.8"` and the RAM headroom for MoE expert offload (~12 GiB free with a MoE chat model loaded) |
 | Restart | `always`. Healthcheck is a TCP connect to `:8880` (does not wake the model) |

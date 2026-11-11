@@ -1,6 +1,6 @@
 # Local colibri patches
 
-Applied by `colibri/build.sh` on top of the v2.0.0 tag, in file-name order (`git apply -p1`).
+Applied by `colibri/build.sh` on top of the v2.1.0 tag, in file-name order (`git apply -p1`).
 
 | Patch | What | Why |
 |---|---|---|

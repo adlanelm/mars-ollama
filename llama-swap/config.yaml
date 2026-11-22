@@ -59,6 +59,19 @@ models:
       -c 49152 --no-mmproj-offload -ub 256
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
 
+  # Trial (2026-11-22): RadixArk DaisyRose-27B, an RL finetune of Qwen3.8-27B (same arch, template, vision), qwen3.8-27b's flags.
+  "daisyrose-27b":
+    name: "DaisyRose 27B (Qwen3.8 RL finetune, dense, 48k, vision)"
+    aliases: ["daisyrose"]
+    ttl: 900
+    cmd: |
+      ${gpu_guard} llama-server --port ${PORT}
+      -m /models/RadixArk/DaisyRose-27B-GGUF/DaisyRose-27B-Q3_K_XL.gguf
+      --mmproj /models/RadixArk/DaisyRose-27B-GGUF/mmproj-DaisyRose-27B-BF16.gguf
+      ${chat_common}
+      -c 49152 --no-mmproj-offload -ub 256
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
+
   # MoE 35B / 3B active. No -ngl / --n-cpu-moe: --fit picks the expert split at load time.
   # Recursive Flint 40B-A2.5B (MoE, SWA hybrid, text only): pi's default. Suite 98% at 51 s/task vs qwen3.6 98% at 152 s/task
   # (thinks ~4x less; bench/flint-2026-10-24.md). Template has no effort switch: pi's thinking_budget_tokens is the control.
@@ -228,6 +241,7 @@ routing:
           members:
             - qwen3.8-27b
             - qwen3.8-27b-gsq
+            - daisyrose-27b
             - qwen3.6-35b-a3b
             - flint-40b-a2.5b
             - gemma4-26b

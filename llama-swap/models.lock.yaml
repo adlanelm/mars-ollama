@@ -160,18 +160,3 @@ models:
     sha256: d51e88c591bdb27bff44b8e9566dfaba4e14034cfe4f02fcd0365649ec1b8236
   aliases:
   - inkling
-- id: daisyrose-27b
-  source: hf
-  repo: RadixArk/DaisyRose-27B-GGUF
-  revision: 2d4e6ad913f39b085e4eb5a60a32718399b8cb8e
-  files:
-  - name: DaisyRose-27B-Q3_K_XL.gguf
-    role: model
-    size: 13223069152
-    sha256: ecaff5ae0d442c47356bfb12d175f6143bf7efb7a8f6178622c8ca8deda5849a
-  - name: mmproj-DaisyRose-27B-BF16.gguf
-    role: mmproj
-    size: 931145856
-    sha256: eee068e5186499b834ac5d0876a268a2fd560eeb7598d1b9e2a8e00ad1838617
-  aliases:
-  - daisyrose

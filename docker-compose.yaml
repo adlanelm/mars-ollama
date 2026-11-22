@@ -3,7 +3,7 @@ services:
   # LLAMA-SWAP + llama.cpp (Vulkan) — replaces ollama, see ROADMAP.md
   # ─────────────────────────────────────────────────────────────
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:v272-vulkan-b12282
+    image: ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12627
     container_name: llama-swap
     entrypoint: ["/app/llama-swap", "-config", "/config/config.yaml", "-listen", ":11434"] # no -watch-config: a reload restarts models mid-request (502s); apply edits with `docker compose restart llama-swap`
     mem_limit: 28g
@@ -178,8 +178,8 @@ services:
   #  networks:
   #    - ollama
 
-  # Test only, not for clients: plain long-lived docling-serve for bench/docling-leak.sh. On 1.37 and 1.38.2 it keeps ~2.2 GiB VRAM and ratchets RAM
-  # per large PDF, so docling-proxy stays (bench/docling-2026-10-16.md, bench/docling-2026-11-11.md). Re-run on a new release: `docker compose --profile docling-plain up -d docling`.
+  # Test only, not for clients: plain long-lived docling-serve for bench/docling-leak.sh. On 1.37, 1.38.2 and main 69fb0588 (docling 2.151.1) it keeps ~2 GiB VRAM; RAM ratchets
+  # per large PDF up to 1.38.2 only, so docling-proxy stays (bench/docling-2026-10-16.md, -11-11.md, -11-22.md). Re-run on a new release: `docker compose --profile docling-plain up -d docling`.
   # DOCLING_LEAK_TESTED=v1.38.2  (bin/check-updates flags a newer docling-serve release). Re-test: free the GPU (stop ComfyUI, no chat model),
   # build the image locally (the -rocm image is not published: clone docling-serve at the release tag, tag the old image `docling-serve-rocm:<old-ver>`,
   # `make docling-serve-rocm-image`, then `docker tag ghcr.io/docling-project/docling-serve-rocm:HEAD ghcr.io/docling-project/docling-serve-rocm:main`),

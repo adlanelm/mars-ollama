@@ -7,10 +7,14 @@ label=$1 gguf=$2 samp=$3; shift 3; extra="$*"; D=$(dirname "$0"); L=${LOGDIR:-/t
 for m in qwen3.8-27b muse-glimmer-30b qwen3.6-35b-a3b ornith-1.5-35b-a3b gemma4-26b granite-vision granite-docling; do curl -s -X POST localhost:11434/api/models/unload/$m >/dev/null; done
 docker ps -q -f name=comfyui | grep -q . && { echo "stop ComfyUI first"; exit 1; }
 sleep 2
+# same llama.cpp build as production unless IMG is set (a newer build for an architecture production cannot load yet)
+IMG=${IMG:-$(grep -m1 -oP 'image: \Kghcr.io/mostlygeek/llama-swap:\S+' $D/../docker-compose.yaml)}
 docker rm -f lsbench >/dev/null 2>&1
-docker run -d --name lsbench --entrypoint /app/llama-server --device /dev/dri --device /dev/kfd --group-add 983 --group-add 987 \
+# only the RX 7800 XT (PCI 03:00.0), same as llama-swap in docker-compose.yaml; readlink because --device cannot take the colons in the by-path name
+DGPU="--device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-card):/dev/dri/card0 --device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-render):/dev/dri/renderD128"
+docker run -d --name lsbench --entrypoint /app/llama-server $DGPU --device /dev/kfd --group-add 983 --group-add 987 \
   -e GGML_VK_VISIBLE_DEVICES=0 --memory 20g -p 127.0.0.1:18080:8080 -v $HOME/llm/models:/models:ro \
-  ghcr.io/mostlygeek/llama-swap:v263-vulkan-b11541 --host 0.0.0.0 --port 8080 -m /models/$gguf \
+  $IMG --host 0.0.0.0 --port 8080 -m /models/$gguf \
   -fa on -ctk q8_0 -ctv q8_0 -np 2 --kv-unified -ctxcp 8 -cram 2048 -lm dio --jinja --no-webui \
   ${CTX:--c 49152} ${UB:--ub 256} -lv 4 $extra >/dev/null
 until curl -sf localhost:18080/health >/dev/null; do sleep 0.5; docker ps -q -f name=lsbench | grep -q . || { docker logs lsbench 2>&1 | tail; echo dead; exit 1; }; done

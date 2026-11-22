@@ -28,8 +28,10 @@ v0=$(vram)
 [[ $v0 -gt 2600 ]] && { echo "VRAM busy before start: ${v0} MiB, abort"; exit 2; }
 docker rm -f lsbench >/dev/null 2>&1
 t0=$(date +%s.%N)
+# only the RX 7800 XT (PCI 03:00.0), same as llama-swap in docker-compose.yaml; readlink because --device cannot take the colons in the by-path name
+DGPU="--device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-card):/dev/dri/card0 --device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-render):/dev/dri/renderD128"
 docker run -d --name lsbench --entrypoint /app/llama-server \
-  --device /dev/dri --device /dev/kfd --group-add 983 --group-add 987 \
+  $DGPU --device /dev/kfd --group-add 983 --group-add 987 \
   -e GGML_VK_VISIBLE_DEVICES=0 -e HIP_VISIBLE_DEVICES=0 \
   --memory 20g -p 127.0.0.1:18080:8080 \
   -v $HOME/llm/models:/models:ro -v $HOME/llm/llama-cache:/cache:ro \

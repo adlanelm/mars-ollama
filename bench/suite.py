@@ -9,7 +9,7 @@ Usage: bench/suite.py run OUT.jsonl MODEL[@EFFORT]... [--samples N] [--set hard]
 Model code runs in a temp dir with python3 -I and a timeout (no sandbox beyond that; the tasks are plain algorithms)."""
 import json, os, random, re, subprocess, sys, tempfile, time, urllib.request
 
-URL = "http://localhost:11434"
+URL = os.environ.get("SUITE_URL", "http://localhost:11434")  # SUITE_URL=http://localhost:18080 for a model-ab-style lsbench container
 MAX_TOKENS = 16384
 
 # ---------- tasks ----------

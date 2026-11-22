@@ -5,6 +5,7 @@
 # Usage: bench/docling-leak.sh URL CONTAINER PDF...   e.g. bench/docling-leak.sh http://localhost:5001 docling a.pdf a.pdf big.pdf
 # Env: PICDESC=1 adds picture description via granite-vision (swaps the llama-swap chat model). SETTLE=5 s to wait before sampling.
 set -euo pipefail
+export LC_NUMERIC=C # printf rejects "29.3" under sv_SE (decimal comma)
 URL=$1 CTR=$2; shift 2
 SETTLE=${SETTLE:-5}
 VRAM=$(for c in /sys/class/drm/card*/device; do [ -r "$c/mem_info_vram_total" ] && echo "$(cat "$c/mem_info_vram_total") $c" || true; done | sort -n | tail -1 | cut -d' ' -f2)/mem_info_vram_used

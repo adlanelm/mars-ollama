@@ -15,7 +15,9 @@ docker ps -q -f name=comfyui | grep -q . && { echo "stop ComfyUI first"; exit 1;
 vram() { rocm-smi --showmeminfo vram 2>/dev/null | awk '/GPU\[0\].*Total Used/ {print int($NF/1048576)}'; }
 for c in "$@"; do
   docker rm -f lsbench >/dev/null 2>&1
-  docker run -d --name lsbench --entrypoint /app/llama-server --device /dev/dri --device /dev/kfd --group-add 983 --group-add 987 -e GGML_VK_VISIBLE_DEVICES=0 --memory 20g \
+  # only the RX 7800 XT (PCI 03:00.0), same as llama-swap in docker-compose.yaml; readlink because --device cannot take the colons in the by-path name
+  DGPU="--device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-card):/dev/dri/card0 --device $(readlink -f /dev/dri/by-path/pci-0000:03:00.0-render):/dev/dri/renderD128"
+  docker run -d --name lsbench --entrypoint /app/llama-server $DGPU --device /dev/kfd --group-add 983 --group-add 987 -e GGML_VK_VISIBLE_DEVICES=0 --memory 20g \
     -p 127.0.0.1:18080:8080 -v $HOME/llm/models:/models:ro $IMG --host 0.0.0.0 --port 8080 -lv 4 $args --moe-cache-mib $c >/dev/null
   ok=1; until curl -sf localhost:18080/health >/dev/null; do sleep 0.5; docker ps -q -f name=lsbench | grep -q . || { ok=0; break; }; done
   docker logs lsbench > $S/sw-$id-$c.log 2>&1

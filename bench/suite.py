@@ -6,6 +6,7 @@ Hard set (--set hard): competition math, search puzzles and algorithm code, wher
 MODEL@EFFORT sends reasoning_effort per request (Qwen3.8 template: low, medium, xhigh), no extra llama-swap entry needed.
 Usage: bench/suite.py run OUT.jsonl MODEL[@EFFORT]... [--samples N] [--set hard] [--max-tokens N]   (resumable)
        bench/suite.py report OUT.jsonl --current M1,M2 --candidates C1,C2   -> markdown on stdout
+       bench/suite.py rescore OUT.jsonl   (re-check saved answers after a checker fix; no model calls)
 Model code runs in a temp dir with python3 -I and a timeout (no sandbox beyond that; the tasks are plain algorithms)."""
 import json, os, random, re, subprocess, sys, tempfile, time, urllib.request
 
@@ -212,10 +213,13 @@ def answer_line(text):
     return m[-1].strip() if m else None
 
 def run_code(t, content):
-    blocks = re.findall(r"```(?:python|py)?\s*\n(.*?)```", content or "", re.S)
-    blocks = [b for b in blocks if t["name"] in b]
+    allb = re.findall(r"```(?:python|py)?\s*\n(.*?)```", content or "", re.S)
+    # the block that defines the function, not a trailing usage/doctest block that only calls it
+    defs = [b for b in allb if re.search(rf"^\s*(?:async\s+)?(?:def|class)\s+{re.escape(t['name'])}\b", b, re.M)]
+    blocks = defs or [b for b in allb if t["name"] in b]
     if not blocks:
         return 0.0, "no code block"
+    extra = f" ({len(allb)} code blocks)" if len(allb) > 1 else ""  # the prompt asks for a single block
     harness = ("import json, sys\nfrom fractions import Fraction\n"
                "def raises(e, f, *a):\n    try: f(*a)\n    except e: return True\n    except Exception: return False\n    return False\n"
                "def gets(c, ops):\n    return [c.get(o[1]) for o in ops if o[0] == 'g' or c.put(o[1], o[2])]\n"
@@ -229,9 +233,12 @@ def run_code(t, content):
             p = subprocess.run([sys.executable, "-I", "harness.py", "solution.py", json.dumps(t["tests"])], cwd=d,
                                capture_output=True, text=True, timeout=20)
             res = json.loads(p.stdout.strip().splitlines()[-1])
-        except Exception as e:
-            return 0.0, f"harness: {type(e).__name__}"
-    return sum(res) / len(res), f"{sum(res)}/{len(res)} tests"
+        except subprocess.TimeoutExpired:
+            return 0.0, "solution timed out (20 s)" + extra
+        except Exception:  # the solution crashed on load: report its error, not the harness's IndexError
+            why = (p.stderr.strip().splitlines() or ["no output"])[-1][:120]
+            return 0.0, f"solution crashed: {why}" + extra
+    return sum(res) / len(res), f"{sum(res)}/{len(res)} tests" + extra
 
 def calls(msg):
     out = []
@@ -348,6 +355,20 @@ def run(out, models, samples, hard=False, max_tokens=MAX_TOKENS):
                     f.write(json.dumps(rec) + "\n")
                 print(f"{m:22} {t['id']:12} s{s} score={score:.2f} think={think:5} wall={wall:6.1f}s {note}", flush=True)
 
+def rescore(out):
+    byid, rows, changed = {t["id"]: t for t in TASKS}, [json.loads(l) for l in open(out)], 0
+    for r in rows:
+        if r.get("content") is None and not r.get("tool_calls"):
+            continue  # failed request: nothing saved to re-check
+        score, note = check(byid[r["task"]], {"content": r["content"], "tool_calls": r.get("tool_calls")})
+        if (score, note) != (r["score"], r["note"]):
+            print(f"{r['model']:22} {r['task']:12} s{r['sample']} {r['score']:.2f} -> {score:.2f}  {note}")
+            r["score"], r["note"], changed = score, note, changed + 1
+    with open(out + ".tmp", "w") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    os.replace(out + ".tmp", out)
+    print(f"{changed} of {len(rows)} rows changed")
+
 # ---------- report ----------
 def report(out, current, candidates):
     rows = [json.loads(l) for l in open(out)]
@@ -387,6 +408,8 @@ if __name__ == "__main__":
         mt = int(a[a.index("--max-tokens") + 1]) if "--max-tokens" in a else MAX_TOKENS
         ms = [x for i, x in enumerate(a[2:], 2) if not x.startswith("--") and a[i - 1] not in ("--samples", "--max-tokens", "--set")]
         run(a[1], ms, n, "--set" in a and a[a.index("--set") + 1] == "hard", mt)
+    elif a[:1] == ["rescore"]:
+        rescore(a[1])
     elif a[:1] == ["report"]:
         report(a[1], a[a.index("--current") + 1].split(","), a[a.index("--candidates") + 1].split(","))
     else:

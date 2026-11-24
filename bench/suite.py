@@ -253,7 +253,8 @@ def check(t, msg):
     content = msg.get("content") or ""
     if "answer" in t:
         a = answer_line(content)
-        return (1.0, "ok") if a and num(a) == t["answer"] else (0.0, f"answer {a!r}")
+        ok = a and (num(a) == t["answer"] or re.fullmatch(re.escape(t["answer"]) + r"[a-z]+", num(a)) and t["answer"][0].isdigit())
+        return (1.0, "ok") if ok else (0.0, f"answer {a!r}")  # numeric answers may carry a unit word ("11 hours")
     if t["cat"] == "code":
         return run_code(t, content)
     k = t.get("check")

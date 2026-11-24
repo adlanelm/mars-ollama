@@ -1,7 +1,7 @@
 # Build colibri v2.1.0 (qwen38 engine, Vulkan) inside the llama-swap image, so glibc/libvulkan match the runtime.
 # Run from the repo root (nothing is installed on the host):
 #   docker run --rm --entrypoint bash -v $PWD/colibri:/src:ro,Z -v ~/llm/colibri/bin:/out:Z \
-#     ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12627 -c 'mkdir -p /work; bash /src/build.sh'
+#     ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12679 -c 'mkdir -p /work; bash /src/build.sh'
 # Local patches in colibri/patches/*.patch are applied before the build (see colibri/patches/README.md).
 set -e
 export DEBIAN_FRONTEND=noninteractive

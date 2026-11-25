@@ -61,10 +61,12 @@ models:
 
   # Trial (2026-11-24): Thinking Machines Inkling 2 Mini (MoE 26B, 8 of 128 experts, layers 6-17 looped 3x, vision).
   # Manual split: --fit doesn't yet keep looped layers on GPU (llama.cpp #32777). --no-op-offload: op offload copies the
-  # CPU experts into a 5-8 GB compute buffer. 32k: the FA bias buffer grows with ctx on Vulkan until #32898 lands.
+  # CPU experts into a 5-8 GB compute buffer. The FA bias buffer grows with ctx x ubatch on Vulkan until #32898 lands
+  # (1.75 GB per 32k at ub 256). 64k + ub 256 + 8 CPU expert layers: 15.6 GB peak, 59k-token needle found, pp 199 / tg 21 at
+  # full ctx. 128k fits at ub 128 but pp drops to 82 tok/s (25 min for a full prompt) (bench/inkling-2026-11-24.md).
   # Effort via reasoning_effort (none..max, template default high). Sampling per generation_config (temp 1, no truncation).
   "inkling-2-mini":
-    name: "Inkling 2 Mini (MoE 26B, looped, 32k, vision)"
+    name: "Inkling 2 Mini (MoE 26B, looped, 64k, vision)"
     aliases: ["inkling"]
     ttl: 900
     cmd: |
@@ -72,7 +74,7 @@ models:
       -m /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/thinkingmachines_Inkling-2-Mini-IQ4_XS.gguf
       --mmproj /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/mmproj-thinkingmachines_Inkling-2-Mini-f16.gguf
       ${chat_common}
-      -c 32768 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 6 --no-op-offload -t 8 -tb 8 -ub 512
+      -c 65536 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 8 --no-op-offload -t 8 -tb 8 -ub 256
       --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0
 
   # MoE 35B / 3B active. No -ngl / --n-cpu-moe: --fit picks the expert split at load time.

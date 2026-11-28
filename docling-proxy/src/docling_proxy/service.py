@@ -175,6 +175,8 @@ class ProxyService:
         if self.state_store is None:
             return
         await self.state_store.sync_job(job)
+        if job.status == "success" and (job.result_payload_path is not None or job.result_zip_path is not None):
+            await self.state_store.prune_intermediates(job.task_id)
 
     async def _persist_final_job_state(self, job: ProxyJob) -> None:
         if self.state_store is None or not await self.state_store.exists(job.task_id):

@@ -481,7 +481,7 @@ async def test_split_job_persists_chunk_payloads_and_final_result_state(tmp_path
     assert job.result_payload_path is not None
     assert len(archive_store.payload_calls) == 1
     for part_index in range(3):
-        assert state_store.part_payload_path(job.task_id, part_index).exists()
+        assert not state_store.part_payload_path(job.task_id, part_index).exists()  # checkpoints pruned after success
 
     await job_store.delete(job.task_id)
     recovered_service = ProxyService(FakeUpstream(), FakeLocalDocling(), archive_store, state_store)
@@ -592,7 +592,7 @@ async def test_split_recovery_skips_already_persisted_chunks(tmp_path, monkeypat
     recovered_payload = await state_store.load_result_payload(job.task_id)
     assert recovered_payload["document"]["md_content"] == "chunk-1\nchunk-1\nchunk-2"
     for part_index in range(3):
-        assert state_store.part_payload_path(job.task_id, part_index).exists()
+        assert not state_store.part_payload_path(job.task_id, part_index).exists()  # checkpoints pruned after success
 
 
 @pytest.mark.asyncio

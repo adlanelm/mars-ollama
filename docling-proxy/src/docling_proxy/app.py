@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -15,6 +16,7 @@ from docling_proxy.md_tables import rewrite_payload_tables
 from docling_proxy.parsing import normalize_source_request, parse_multipart_form
 from docling_proxy.state import TaskStateStore
 from docling_proxy.service import ProxyService, source_to_normalized_source
+from docling_proxy.store import job_store
 from docling_proxy.upstream import UpstreamClient
 
 
@@ -23,6 +25,20 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+async def reap_finished_tasks(state_store: TaskStateStore) -> None:
+    logger = logging.getLogger(__name__)
+    while True:
+        try:
+            reaped = await state_store.reap_finished(settings.task_retention_sec)
+            for task_id in reaped:
+                await job_store.delete(task_id)
+            if reaped:
+                logger.info("task reaper: removed %s finished task(s) older than %ss", len(reaped), settings.task_retention_sec)
+        except Exception:
+            logger.exception("task reaper failed")
+        await asyncio.sleep(settings.task_reap_interval_sec)
 
 
 @asynccontextmanager
@@ -36,7 +52,10 @@ async def lifespan(app: FastAPI):
     await local_docling.start()
     app.state.proxy_service = ProxyService(upstream, local_docling, archive_store, state_store)
     await app.state.proxy_service.resume_incomplete_operations()
+    reaper = asyncio.create_task(reap_finished_tasks(state_store)) if settings.task_retention_sec > 0 else None
     yield
+    if reaper is not None:
+        reaper.cancel()
     await local_docling.close()
     await upstream.close()
 

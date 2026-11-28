@@ -17,6 +17,9 @@ from docling_proxy.models import FilePayload, NormalizedSource, ProxyJob
 from docling_proxy.upstream import forwarded_headers
 
 INCOMPLETE_TASK_STATUSES = {"pending", "started"}
+TERMINAL_TASK_STATUSES = {"success", "failure"}
+# Only needed to resume interrupted work; dropped once a task has succeeded.
+INTERMEDIATE_SUBDIRS = ("parts", "inputs", "source")
 
 
 @dataclass(slots=True)
@@ -247,6 +250,59 @@ class TaskStateStore:
         async with self._lock(task_id):
             manifest = await self._read_manifest(task_id)
         return self._operation_from_manifest(task_id, manifest)
+
+    async def prune_intermediates(self, task_id: str) -> None:
+        async with self._lock(task_id):
+            await asyncio.to_thread(self._prune_intermediates_sync, task_id)
+
+    def _prune_intermediates_sync(self, task_id: str) -> None:
+        task_dir = self._task_dir(task_id)
+        for name in INTERMEDIATE_SUBDIRS:
+            shutil.rmtree(task_dir / name, ignore_errors=True)
+
+    async def reap_finished(self, older_than_sec: float) -> list[str]:
+        """Delete terminal task dirs (and stale staged uploads) last updated more than older_than_sec ago."""
+        if older_than_sec <= 0:
+            return []
+        cutoff = datetime.now(timezone.utc).timestamp() - older_than_sec
+        candidates = await asyncio.to_thread(self._list_reapable_sync, cutoff)
+        reaped: list[str] = []
+        for task_id in candidates:
+            async with self._lock(task_id):
+                # Re-check under the lock: the task may have been touched since the scan.
+                if task_id in await asyncio.to_thread(self._list_reapable_sync, cutoff, task_id):
+                    await asyncio.to_thread(shutil.rmtree, self._task_dir(task_id), ignore_errors=True)
+                    reaped.append(task_id)
+            self._locks.pop(task_id, None)
+        await asyncio.to_thread(self._reap_stale_incoming_sync, cutoff)
+        return reaped
+
+    def _list_reapable_sync(self, cutoff: float, only: str | None = None) -> list[str]:
+        if not self.tasks_dir.exists():
+            return []
+        task_dirs = [self._task_dir(only)] if only is not None else sorted(self.tasks_dir.iterdir())
+        reapable: list[str] = []
+        for task_dir in task_dirs:
+            manifest_path = task_dir / "manifest.json"
+            try:
+                manifest = self._read_json_file(manifest_path)
+                updated = datetime.fromisoformat(str(manifest.get("updated_at"))).timestamp()
+            except (OSError, ValueError, TypeError):
+                continue
+            if str(manifest.get("status")) in TERMINAL_TASK_STATUSES and updated < cutoff:
+                reapable.append(task_dir.name)
+        return reapable
+
+    def _reap_stale_incoming_sync(self, cutoff: float) -> None:
+        incoming = self.state_dir / ".incoming"
+        if not incoming.exists():
+            return
+        for path in incoming.iterdir():
+            try:
+                if path.is_file() and path.stat().st_mtime < cutoff:
+                    path.unlink(missing_ok=True)
+            except OSError:
+                continue
 
     async def list_incomplete_operations(self) -> list[PersistedOperation]:
         manifests = await asyncio.to_thread(self._list_incomplete_manifests_sync)

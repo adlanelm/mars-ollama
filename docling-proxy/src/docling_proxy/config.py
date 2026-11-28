@@ -34,7 +34,10 @@ class Settings(BaseSettings):
     child_shutdown_timeout_sec: float | None = None
     total_job_timeout_sec: float = 36000.0
     temp_dir: Path = Field(default=Path("/tmp/docling-proxy"))
-    cleanup_results: bool = False
+    # Delete finished (success/failure) task state this many seconds after its last update; 0 keeps it forever.
+    # Final outputs live in archive_dir, so this only drops results the async poll/result API could still serve.
+    task_retention_sec: float = 86400.0
+    task_reap_interval_sec: float = 3600.0
     # Split markdown tables longer than this many characters at row boundaries, header repeated (0 = off). See md_tables.py.
     md_table_max_chars: int = 0
 

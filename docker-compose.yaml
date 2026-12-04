@@ -3,7 +3,7 @@ services:
   # LLAMA-SWAP + llama.cpp (Vulkan) — replaces ollama, see ROADMAP.md
   # ─────────────────────────────────────────────────────────────
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12679
+    image: ghcr.io/mostlygeek/llama-swap:v279-vulkan-b12973
     container_name: llama-swap
     entrypoint: ["/app/llama-swap", "-config", "/config/config.yaml", "-listen", ":11434"] # no -watch-config: a reload restarts models mid-request (502s); apply edits with `docker compose restart llama-swap`
     mem_limit: 28g

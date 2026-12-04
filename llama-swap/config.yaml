@@ -1,5 +1,5 @@
-# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12679).
-# Schema: https://github.com/mostlygeek/llama-swap/blob/v275/docs/config.example.yaml
+# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v279-vulkan-b12973).
+# Schema: https://github.com/mostlygeek/llama-swap/blob/v279/docs/config.example.yaml
 # Rationale for quants and flags: docs/models.md. Files come from bin/llm-pull (llama-swap/models.lock.yaml).
 
 healthCheckTimeout: 1230 # gpu-guard wait for ComfyUI (max 600) + cold load of a 20 GB model from disk (600) + /free
@@ -61,9 +61,9 @@ models:
 
   # Trial (2026-11-24): Thinking Machines Inkling 2 Mini (MoE 26B, 8 of 128 experts, layers 6-17 looped 3x, vision).
   # Manual split: --fit doesn't yet keep looped layers on GPU (llama.cpp #32777). --no-op-offload: op offload copies the
-  # CPU experts into a 5-8 GB compute buffer. The FA bias buffer grows with ctx x ubatch on Vulkan until #32898 lands
-  # (1.75 GB per 32k at ub 256). 64k + ub 256 + 8 CPU expert layers: 15.6 GB peak, 59k-token needle found, pp 199 / tg 21 at
-  # full ctx. 128k fits at ub 128 but pp drops to 82 tok/s (25 min for a full prompt) (bench/inkling-2026-11-24.md).
+  # CPU experts into a 5-8 GB compute buffer. Since b12973 (Vulkan compact FA bias #32898) the compute buffer is ~0.2 GB
+  # at 64k (was 3.3 GB), so 4 CPU expert layers instead of 8: 15.25 GB peak, 57k-token needle found, pp 515 / tg 30 at
+  # full ctx, tg 35 on short prompts (was 19). 128k at 5 CPU layers peaks at 16.2 GB: too tight (bench/inkling-2026-11-24.md).
   # Effort via reasoning_effort (none..max, template default high). Sampling per generation_config (temp 1, no truncation).
   "inkling-2-mini":
     name: "Inkling 2 Mini (MoE 26B, looped, 64k, vision)"
@@ -74,7 +74,7 @@ models:
       -m /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/thinkingmachines_Inkling-2-Mini-IQ4_XS.gguf
       --mmproj /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/mmproj-thinkingmachines_Inkling-2-Mini-f16.gguf
       ${chat_common}
-      -c 65536 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 8 --no-op-offload -t 8 -tb 8 -ub 256
+      -c 65536 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 4 --no-op-offload -t 8 -tb 8 -ub 512
       --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0
 
   # MoE 35B / 3B active. No -ngl / --n-cpu-moe: --fit picks the expert split at load time.

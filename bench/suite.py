@@ -7,7 +7,7 @@ MODEL@EFFORT sends reasoning_effort per request (Qwen3.8 template: low, medium, 
 Usage: bench/suite.py run OUT.jsonl MODEL[@EFFORT]... [--samples N] [--set hard] [--max-tokens N]   (resumable)
        bench/suite.py report OUT.jsonl --current M1,M2 --candidates C1,C2   -> markdown on stdout
        bench/suite.py rescore OUT.jsonl   (re-check saved answers after a checker fix; no model calls)
-Model code runs in a temp dir with python3 -I and a timeout (no sandbox beyond that; the tasks are plain algorithms)."""
+Generated Python runs in a resource-limited bubblewrap sandbox with no network or host home access."""
 import json, os, random, re, subprocess, sys, tempfile, time, urllib.request
 
 URL = os.environ.get("SUITE_URL", "http://localhost:11434")  # SUITE_URL=http://localhost:18080 for a model-ab-style lsbench container
@@ -230,7 +230,14 @@ def run_code(t, content):
         open(os.path.join(d, "solution.py"), "w").write(blocks[-1])
         open(os.path.join(d, "harness.py"), "w").write(harness)
         try:
-            p = subprocess.run([sys.executable, "-I", "harness.py", "solution.py", json.dumps(t["tests"])], cwd=d,
+            p = subprocess.run(["prlimit", "--as=536870912", "--cpu=15", "--fsize=1048576", "--nofile=64", "--nproc=1024", "--",
+                                "bwrap", "--die-with-parent", "--unshare-all", "--new-session",
+                                "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin",
+                                "--ro-bind", "/lib", "/lib", "--ro-bind", "/lib64", "/lib64",
+                                "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                                "--bind", d, "/work", "--chdir", "/work", "--clearenv",
+                                "--setenv", "PATH", "/usr/bin:/bin", "/usr/bin/python3", "-I",
+                                "harness.py", "solution.py", json.dumps(t["tests"])], cwd=d,
                                capture_output=True, text=True, timeout=20)
             res = json.loads(p.stdout.strip().splitlines()[-1])
         except subprocess.TimeoutExpired:

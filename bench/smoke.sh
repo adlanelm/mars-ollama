@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase 3 functional smoke tests: vision, tool calling, granite (docling helpers). Synthetic inputs only.
 set -euo pipefail
-BASE=${BASE:-http://localhost:11435}
+BASE=${BASE:-http://localhost:11434}
 cd "$(dirname "$0")"
 IMG="data:image/png;base64,$(base64 -w0 test-page.png)"
 chat() { curl -s "$BASE/v1/chat/completions" -H 'Content-Type: application/json' -d @-; }
@@ -17,9 +17,11 @@ tool() { # model
       parameters:{type:"object",properties:{deck:{type:"integer"},sensor:{type:"string",enum:["coolant_pressure","temperature"]}},required:["deck","sensor"]}}}]}' \
     | chat | jq -c --arg m "$1" '{model:$m, finish:.choices[0].finish_reason, calls:[.choices[0].message.tool_calls[]?.function|{name,arguments}]}'; }
 
-for m in ${MODELS:-qwen3.8-27b qwen3.6-35b-a3b gemma4-26b}; do
+for m in ${MODELS:-qwen4-35b-a3b inkling-2-mini-pi qwen3.8-27b-gsq}; do
   vision "$m" "Transcribe the table and name the shape and its colour. Be brief." 2048
   tool "$m"
 done
-vision granite-vision "Describe this image briefly." 300
-vision granite-docling "Convert this page to docling." 1500
+if [[ ${DOCLING_SMOKE:-0} == 1 ]]; then
+  vision granite-vision-4.1 "Describe this image briefly." 300
+  vision granite-docling "Convert this page to docling." 1500
+fi

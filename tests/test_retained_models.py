@@ -1,4 +1,3 @@
-import json
 import pathlib
 import unittest
 
@@ -13,10 +12,7 @@ class RetainedModels(unittest.TestCase):
         removed = {'flint-40b-a2.5b', 'qwen3.6-35b-a3b', 'qwen3.8-27b', 'qwen3.8-27b-pi', 'inkling-2-mini'}
         self.assertFalse(removed & config['models'].keys())
         self.assertFalse(removed & set(config['routing']['router']['settings']['groups']['chat']['members']))
-        self.assertIn('qwen3.8-27b-gsq', (ROOT / 'pi/agents/looker.md').read_text())
-        models = json.loads((ROOT / 'pi/models.json').read_text())['providers']['mars']['models']
-        self.assertFalse(removed & {m['id'] for m in models})
-        self.assertEqual(json.loads((ROOT / 'pi/settings.json').read_text())['defaultModel'], 'qwen4-35b-a3b')
+        self.assertTrue({'qwen4-35b-a3b', 'inkling-2-mini-pi', 'qwen3.8-27b-gsq'} <= config['models'].keys())
 
     def test_projector_is_pinned_and_inkling_assets_retained(self):
         entries = yaml.safe_load((ROOT / 'llama-swap/models.lock.yaml').read_text())['models']

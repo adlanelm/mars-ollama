@@ -42,60 +42,16 @@ models:
     sha256: a43c7c9b11a4c1517e5bf95151960e1621d1b72f7a493364b01e386cf1aaa1d3
   aliases:
   - linux6200/bge-reranker-v2-m3:latest
-- id: granite-vision
-  source: hf
-  repo: ibm-granite/granite-vision-3.3-2b-GGUF
-  revision: 7edb59cacbffaeb016e29c760321c350fb43c429
-  files:
-  - name: granite-vision-3.3-2b-Q8_0.gguf
-    role: model
-    size: 2694109696
-    sha256: bbdf0c778030a7025e395c1d70300f0a2769f1cf2191fff1b84c6fec123b47b7
-  - name: mmproj-model-f16.gguf
-    role: mmproj
-    size: 892544608
-    sha256: 1cc6701f5b3eeb51987e16f21928a68113961601b398e801dad7026d01fa8341
-  aliases:
-  - ibm/granite3.3-vision:2b
-- id: gemma4-26b
-  source: hf
-  repo: unsloth/gemma-4-26B-A4B-it-qat-GGUF
-  revision: 7b92b5b28818151e8669af2e45e88d6086f490dd
-  files:
-  - name: gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
-    role: model
-    size: 14249047104
-    sha256: a7c5bc715f5ff8e99a3e8901ce7d2b42b402c669bf24f7c5250747633d0f5891
-  - name: mmproj-BF16.gguf
-    role: mmproj
-    size: 1194828256
-    sha256: 7b06953ccdbe8cf363f47841a7afaacd2b1c2ff9a8d6b426fdec7521a6878744
-  - name: mtp-gemma-4-26B-A4B-it.gguf
-    role: draft
-    size: 251939328
-    sha256: 7272d97595f0d4c74bd7b623492b7dbdaafd8b7c72f329a8270ba4eca68f768a
-  aliases:
-  - gemma4:26b
-  - gemma4:26b-128k
-  - gemma4:26b-64k
-- id: qwen3.8-27b
+- id: qwen3.8-27b-mmproj
   source: hf
   repo: unsloth/Qwen3.8-27B-GGUF
   revision: ce331efc48d5722b4b8041f72793e530eae18d9b
   files:
-  - name: Qwen3.8-27B-UD-Q3_K_XL.gguf
-    role: model
-    size: 13146393504
-    sha256: 8c2a45ff85e7674ca185ec8eb6cdeab0e617ed9d8018caed0b64380eb2a67a5e
   - name: mmproj-F16.gguf
     role: mmproj
     size: 927607488
     sha256: cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e
-  aliases:
-  - qwen3.8
-  - qwen3.8:128k
-  - qwen3.8:64k
-  - qwen3.8:latest
+  aliases: []
 - id: qwen3.8-27b-gsq
   source: hf
   repo: ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF
@@ -106,21 +62,26 @@ models:
     size: 11771546784
     sha256: 64b53b64c7aa39f20a7e54bd80582fe595b1d745624ee8a72e92508c0326d810
   aliases: []
-- id: qwen3.6-35b-a3b
+- id: qwen4-35b-a3b
   source: hf
-  repo: unsloth/Qwen3.6-35B-A3B-GGUF
-  revision: a483e9e6cbd595906af30beda3187c2663a1118c
+  repo: unsloth/Qwen4-35B-A3B-GGUF
+  revision: 85a51187d937d87d799be9a10fa30732ee31432c
   files:
-  - name: Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
+  - name: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
     role: model
-    size: 22360456160
-    sha256: 707a55a8a4397ecde44de0c499d3e68c1ad1d240d1da65826b4949d1043f4450
+    size: 24719106144
+    sha256: c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8
+  - name: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+    role: model
+    size: 11520258240
+    sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
   - name: mmproj-F16.gguf
     role: mmproj
-    size: 899283680
-    sha256: 8971ee4f331ff0a4c609374f32984b3d4e6dc086c0aa35f1d637fad1829e887f
+    size: 899283200
+    sha256: 3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6
   aliases:
-  - qwen3.6
+  - qwen4
+  - qwen4:latest
 - id: granite-vision-4.1
   source: hf
   repo: ibm-granite/granite-vision-4.1-4b-GGUF
@@ -134,16 +95,6 @@ models:
     role: mmproj
     size: 1162347936
     sha256: 573dd2579f6043649299f0b2225000a5691d92f320aabe909fb4c6e75450cad2
-  aliases: []
-- id: flint-40b-a2.5b
-  source: hf
-  repo: unsloth/flint-GGUF
-  revision: 20468edfc38ab43d6914cc88b08cbecb05d0fc62
-  files:
-  - name: flint-UD-Q4_K_XL.gguf
-    role: model
-    size: 25054688704
-    sha256: 63c2ecc461ca545134b670c660e76fa20f47240f8d39b6510bfd21c4dd6e072f
   aliases: []
 - id: inkling-2-mini
   source: hf
@@ -160,3 +111,13 @@ models:
     sha256: d51e88c591bdb27bff44b8e9566dfaba4e14034cfe4f02fcd0365649ec1b8236
   aliases:
   - inkling
+- id: inkling-2-mini-pi-lora
+  source: hf
+  repo: harness-hub/Inkling-2-Mini-pi-adapted-GGUF
+  revision: 610e917bb610be98cbfd0873ad1f28c56775cea5
+  files:
+  - name: Inkling-2-Mini-pi-adapted-lora-F16.gguf
+    role: lora
+    size: 26752000
+    sha256: cb4e8974357f1014b161a57533e6aca626fcc55a0f4300ef61c08d671bbb78dc
+  aliases: []

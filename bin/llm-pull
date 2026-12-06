@@ -73,8 +73,9 @@ dl() { local repo=$1 rev=$2 dir=$3; shift 3  # remaining: file names
   mkdir -p "${MODELS:?}/$dir"; say "downloading ..."; hf download "$repo" "$@" --revision "$rev" --local-dir "$MODELS/$dir" >&2 \
     || die 2 "hf download failed (network, or auth for gated repos)"; say "done"; }
 
-snippet() { jq -r "$JQD"' mdir as $d | "snippet   -m /models/\($d)/\([.files[]|select(.role=="model")][0].name)",
-   ([.files[]|select(.role=="mmproj")][]|"          --mmproj /models/\($d)/\(.name)")' <<<"$1"; }
+snippet() { jq -r "$JQD"' mdir as $d | ([.files[]|select(.role=="model")][:1][]|"snippet   -m /models/\($d)/\(.name)"),
+   ([.files[]|select(.role=="mmproj")][]|"          --mmproj /models/\($d)/\(.name)"),
+   ([.files[]|select(.role=="lora")][]|"snippet   --lora /models/\($d)/\(.name)")' <<<"$1"; }
 
 # download the files of hf entry $1 that are missing or bad (good files are skipped); returns 1 if none needed
 fetch_missing() { local e=$1 need=() rel sha size role r repo rev; repo=$(jq -r .repo <<<"$e"); rev=$(jq -r .revision <<<"$e")
@@ -87,8 +88,8 @@ fetch_missing() { local e=$1 need=() rel sha size role r repo rev; repo=$(jq -r 
   dl "$repo" "$rev" "$repo" "${need[@]}"; }
 
 # ---- add ----
-cmd_add() { local repo= quant= mm= id= AL=()
-  while (($#)); do case $1 in --mmproj) mm=$2; shift 2;; --id) id=$2; shift 2;; --alias) AL+=("$2"); shift 2;;
+cmd_add() { local repo= quant= mm= id= role=model AL=()
+  while (($#)); do case $1 in --lora) role=lora; shift;; --mmproj) mm=$2; shift 2;; --id) id=$2; shift 2;; --alias) AL+=("$2"); shift 2;;
     -*) die 1 "unknown option $1";; *) if [[ -z $repo ]]; then repo=$1; elif [[ -z $quant ]]; then quant=$1; else die 1 "unexpected arg $1"; fi; shift;; esac; done
   [[ -n $repo && -n $quant ]] || die 1 "usage: llm-pull add <repo> <QUANT> [--mmproj <file>] [--id <id>] [--alias <name>]..."
   [[ -n $id ]] || { id=${repo##*/}; id=${id%-GGUF}; id=${id,,}; }
@@ -104,8 +105,10 @@ cmd_add() { local repo= quant= mm= id= AL=()
     if [[ $(wc -l <<<"$keys") -ne 1 ]] || grep -qvE -- '-[0-9]{5}-of-[0-9]{5}\.gguf$' <<<"$cands"; then
       echo "ambiguous quant '$quant', candidates:" >&2; sed 's/^/  /' <<<"$cands" >&2; exit 1; fi
   fi
-  local roles; roles=$(sort <<<"$cands" | sed 's/$/\tmodel/')
-  if [[ -n $mm ]]; then jq -e --arg p "$mm" '.[]|select(.path==$p)' <<<"$t" >/dev/null || die 1 "mmproj '$mm' not found in $repo"
+  [[ $role != lora || -z $mm ]] || die 1 "--lora cannot be combined with --mmproj"
+  local roles; roles=$(sort <<<"$cands" | sed "s/$/\t$role/")
+  if [[ $role == lora ]]; then :
+  elif [[ -n $mm ]]; then jq -e --arg p "$mm" '.[]|select(.path==$p)' <<<"$t" >/dev/null || die 1 "mmproj '$mm' not found in $repo"
   else local mc; mc=$(jq -r '.[]|select(.type=="file" and (.path|test("(^|/)mmproj.*\\.gguf$")))|.path' <<<"$t")
     if [[ -n $mc && $(wc -l <<<"$mc") == 1 ]]; then mm=$mc
     elif [[ -n $mc ]]; then echo "note: several mmproj files, none chosen (use --mmproj):" >&2; sed 's/^/  /' <<<"$mc" >&2; fi; fi
@@ -236,7 +239,7 @@ cmd_du() { local m id rel sha size role s tot=0 miss un
 
 usage() { cat <<'U'
 usage: llm-pull <command>
-  add <repo> <QUANT> [--mmproj <file>] [--id <id>] [--alias <name>]...
+  add <repo> <QUANT> [--lora | --mmproj <file>] [--id <id>] [--alias <name>]...
   import-ollama <model:tag> [--id <id>] [--alias <name>]...
   sync | outdated | update <id> | rm <id> | gc [-y] | du
 env: LLM_MODELS (default ~/llm/models)   exit: 0 ok, 1 error, 2 network, 3 sha mismatch, 4 outdated, 5 auth

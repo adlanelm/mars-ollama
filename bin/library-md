@@ -2,7 +2,7 @@
 """library-md: turn a Calibre library into a Markdown copy for local RAG, sorted into topic folders, outdated books marked.
 
   library-md [all|convert|classify|replace|caption|place|status|skip] [--lib ~/MEGA/mainlib] [--out ~/MEGA/library-md] [--work DIR]
-             [--ids 12,40] [--limit N] [--retry-failed] [--reclassify] [--model qwen3.6-35b-a3b]
+             [--ids 12,40] [--limit N] [--retry-failed] [--reclassify] [--model qwen4-35b-a3b]
 
 Stages (`all` runs them in order; each one is resumable, Ctrl-C and rerun picks up where it stopped):
   convert   best format per book -> Markdown cache. EPUB/AZW3/MOBI/FB2/CHM: pandoc (via an ebook-convert EPUB
@@ -20,7 +20,7 @@ Stages (`all` runs them in order; each one is resumable, Ctrl-C and rerun picks 
             descriptions in place, plus catalog.csv and README.md. Books deleted from Calibre lose their output file.
 The Calibre library is only read. State, the Markdown cache and logs live in --work (~/.cache/library-md, 4 GB; kept out of MEGA and uploads).
 GPU: docling and the light caption model share the GPU, so in `all` a caption worker describes the figures of converted
-books while convert runs. It stops when convert ends, because qwen3.6 (classify) and granite-vision are in the same
+books while convert runs. It stops when convert ends, because qwen4 (classify) and granite-vision are in the same
 llama-swap group and would swap on every request; leftover figures are described after classify. Docling waits only
 for ComfyUI. Each LLM stage unloads its model when done, and only one library-md runs at once.
 Spec: docs/library-md.md.
@@ -77,7 +77,7 @@ ap.add_argument("--retry-failed", action="store_true", help="retry books whose c
 ap.add_argument("--reclassify", action="store_true", help="classify again even if done")
 ap.add_argument("--docling", default="http://localhost:8000")
 ap.add_argument("--llm", default="http://localhost:11434")
-ap.add_argument("--model", default="qwen3.6-35b-a3b")
+ap.add_argument("--model", default="qwen4-35b-a3b")
 ap.add_argument("--searxng", default="https://jupiter.internal:8888", help="searxng JSON API for the replace stage")
 ap.add_argument("--search-delay", type=float, default=8, help="seconds between searxng queries")
 ap.add_argument("--thinking", action="store_true", help="let the model reason before answering (slower, better outdated calls)")

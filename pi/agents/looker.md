@@ -1,6 +1,6 @@
 ---
 name: looker
-model: mars/qwen3.6-35b-a3b
+model: mars/qwen3.8-27b-gsq
 thinking: low
 description: Looks at images (screenshots, diagrams, photos) and answers questions about them; read-only, runs on the vision model
 tools: read, ls, find

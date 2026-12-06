@@ -59,7 +59,7 @@ Single source of truth, committed next to `config.yaml`. Each entry lists `id`, 
 | `repo` | string | HF repo (`hf` only) |
 | `revision` | string | Pinned commit SHA (`hf` only). Placeholder `<pinned-sha>` below |
 | `files[].name` | string | File name inside `~/llm/models/<org>/<repo>/` |
-| `files[].role` | `model` or `mmproj` | Used when printing the llama-swap snippet |
+| `files[].role` | `model`, `mmproj`, or `lora` | Used when printing the llama-swap snippet |
 | `files[].size` | int | Bytes, from the HF tree API |
 | `files[].sha256` | string | LFS oid from the HF tree API. For `ollama`: the sha of the **file on disk**, which differs from `ollama.blob_sha256` when a fixup was applied |
 | `ollama.ref` | string | `<model>:<tag>` (`ollama` only) |
@@ -94,14 +94,14 @@ One entry per model in the [models.md](models.md) picks table; see [`llama-swap/
   aliases: [snowflake-arctic-embed2:latest, snowflake-arctic-embed2:latest_8192]
 ```
 
-Entries in the manifest: qwen3.8-27b, qwen3.8-27b-gsq, flint-40b-a2.5b, qwen3.6-35b-a3b, gemma4-26b, granite-vision, granite-docling, bge-reranker-v2-m3 (all `hf`), bge-m3, snowflake-arctic-embed2 (`ollama`). `bge-m3` has no fixup, so its `files[].sha256` equals `blob_sha256`.
+The manifest is authoritative for the current model inventory. `qwen3.8-27b-mmproj` pins the stock projector for GSQ; the Inkling base entry remains for Inkling Pi. Command examples below may mention historical models.
 
 Ollama-imported files live under `~/llm/models/ollama/<model>/<model>-F16.gguf`.
 
 ## Commands
 
 ```
-llm-pull add <repo> <QUANT> [--mmproj <file>] [--id <id>] [--alias <name>]...   # resolve, pin, download, print snippet
+llm-pull add <repo> <QUANT> [--lora | --mmproj <file>] [--id <id>] [--alias <name>]...   # resolve, pin, download, print snippet
 llm-pull import-ollama <model:tag> [--id <id>] [--alias <name>]...               # copy the GGUF blob from ~/llm/ollama/data (that data was deleted 2026-10-13; only useful with a fresh Ollama store)
 llm-pull sync                                                # download everything in the manifest
 llm-pull outdated                                            # compare pinned SHA with repo HEAD
@@ -115,7 +115,7 @@ llm-pull du                                                  # disk use per entr
 
 ### `add`
 
-**Behaviour:** resolve the quant file and the mmproj, pin the current HEAD SHA, download, verify sha256, write the manifest entry, and print a ready llama-swap model snippet.
+**Behaviour:** resolve the quant file and the mmproj, pin the current HEAD SHA, download, verify sha256, write the manifest entry, and print a ready llama-swap model snippet. Use `--lora` for an adapter-only entry: it suppresses mmproj selection, stores the `lora` role and prints `--lora` rather than `-m`. Supply the compatible base separately; pinning does not establish compatibility.
 
 **Underlying commands:**
 ```bash

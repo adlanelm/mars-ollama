@@ -35,7 +35,7 @@ models:
   # ── Chat group (GPU, one at a time) ────────────────────────────
   # Dense 27B: must stay 100% on GPU. 48k context with vision (encoder on CPU).
   # GSQ-RCO IQ3_S (mixed-precision, 11.0 GiB): 64k all on GPU at 33.6 tok/s, ppl +1.1%, same suite scores (bench/gsq-2026-10-24.md).
-  # pi uses this one; the mmproj is stock's (shared with qwen3.8-27b).
+  # The stock projector is pinned separately for this model.
   "qwen3.8-27b-gsq":
     name: "Qwen3.8 27B GSQ IQ3_S (dense, 64k, vision)"
     ttl: 900
@@ -47,94 +47,41 @@ models:
       -c 65536 --no-mmproj-offload -ub 256
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
 
-  "qwen3.8-27b":
-    name: "Qwen3.8 27B (dense, 48k, vision)"
-    aliases: ["qwen3.8:latest", "qwen3.8", "qwen3.8:64k", "qwen3.8:128k"]
-    ttl: 900
-    cmd: |
-      ${gpu_guard} llama-server --port ${PORT}
-      -m /models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q3_K_XL.gguf
-      --mmproj /models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
-      ${chat_common}
-      -c 49152 --no-mmproj-offload -ub 256
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
-
-  # Trial (2026-11-24): Thinking Machines Inkling 2 Mini (MoE 26B, 8 of 128 experts, layers 6-17 looped 3x, vision).
-  # Manual split: --fit doesn't yet keep looped layers on GPU (llama.cpp #32777). --no-op-offload: op offload copies the
-  # CPU experts into a 5-8 GB compute buffer. Since b12973 (Vulkan compact FA bias #32898) the compute buffer is ~0.2 GB
-  # at 64k (was 3.3 GB), so 4 CPU expert layers instead of 8: 15.25 GB peak, 57k-token needle found, pp 515 / tg 30 at
-  # full ctx, tg 35 on short prompts (was 19). 128k at 5 CPU layers peaks at 16.2 GB: too tight (bench/inkling-2026-11-24.md).
-  # Effort via reasoning_effort (none..max, template default high). Sampling per generation_config (temp 1, no truncation).
-  "inkling-2-mini":
-    name: "Inkling 2 Mini (MoE 26B, looped, 64k, vision)"
-    aliases: ["inkling"]
+  "inkling-2-mini-pi":
+    name: "Inkling 2 Mini Pi LoRA (experimental)"
     ttl: 900
     cmd: |
       ${gpu_guard} llama-server --port ${PORT}
       -m /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/thinkingmachines_Inkling-2-Mini-IQ4_XS.gguf
       --mmproj /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/mmproj-thinkingmachines_Inkling-2-Mini-f16.gguf
+      --lora /models/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/Inkling-2-Mini-pi-adapted-lora-F16.gguf
       ${chat_common}
-      -c 65536 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 4 --no-op-offload -t 8 -tb 8 -ub 512
+      -c 131072 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 8 --no-op-offload -t 8 -tb 8 -ub 256
       --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0
 
-  # MoE 35B / 3B active. No -ngl / --n-cpu-moe: --fit picks the expert split at load time.
-  # Recursive Flint 40B-A2.5B (MoE, SWA hybrid, text only): pi's default. Suite 98% at 51 s/task vs qwen3.6 98% at 152 s/task
-  # (thinks ~4x less; bench/flint-2026-10-24.md). Template has no effort switch: pi's thinking_budget_tokens is the control.
-  # qwen3.6's flags but --moe-cache-mib 1024 (+11% tg; 2048 and moe_common's 3072 -> ErrorDeviceLost at load).
-  "flint-40b-a2.5b":
-    name: "Flint 40B-A2.5B (MoE, 128k, text)"
+  # MoE 35B / 3B active (Qwen4). Same setup as qwen3.6-35b-a3b but the new arch.
+  # ~20B n-gram embedding table (engram, IQ4_NL in shard 2): loads with -ot per_layer_token_embd=CPU.
+  # Lazy mmap keeps the large engram table demand-paged instead of eagerly consuming host RAM.
+  # Unlike other chat models, this overrides direct I/O; performance after swaps needs testing.
+  "qwen4-35b-a3b":
+    name: "Qwen4 35B-A3B (MoE, 128k, vision)"
+    aliases: ["qwen4"]
     ttl: 900
     cmd: |
       ${gpu_guard} llama-server --port ${PORT}
-      -m /models/unsloth/flint-GGUF/flint-UD-Q4_K_XL.gguf
-      ${chat_common} -t 8 -tb 8 -ub 2048 -b 2048 --moe-cache-mib 1024
-      -c 131072
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
-
-  "qwen3.6-35b-a3b":
-    name: "Qwen3.6 35B-A3B (MoE, 128k, vision)"
-    aliases: ["qwen3.6"]
-    ttl: 900
-    cmd: |
-      ${gpu_guard} llama-server --port ${PORT}
-      -m /models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
-      --mmproj /models/unsloth/Qwen3.6-35B-A3B-GGUF/mmproj-F16.gguf
-      ${chat_common} ${moe_common}
-      -c 131072
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 1.5
-
-  # MoE 25.2B / 3.8B active, QAT-based quant. Keep --swa-full off.
-  # MTP draft (2026-10-13, bench/verification-2026-10-13.md): +20-75% tg. --fit does not count the draft
-  # (+0.2-1.0 GiB), hence the 2 GiB margin; 1.5 GiB showed VRAM eviction.
-  "gemma4-26b":
-    name: "Gemma 4 26B-A4B QAT (MoE, 128k, vision)"
-    aliases: ["gemma4:26b", "gemma4:26b-64k", "gemma4:26b-128k"]
-    ttl: 900
-    cmd: |
-      ${gpu_guard} llama-server --port ${PORT}
-      -m /models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
-      --mmproj /models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/mmproj-BF16.gguf
-      ${chat_common} ${moe_common}
-      -c 131072
-      --temp 1.0 --top-p 0.95 --top-k 64
-      --spec-type draft-mtp --spec-draft-model /models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/mtp-gemma-4-26B-A4B-it.gguf
-      --spec-draft-n-max 4 --fit-target 2048
+      -m /models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+      --mmproj /models/unsloth/Qwen4-35B-A3B-GGUF/mmproj-F16.gguf
+      -fa on -ctk q8_0 -ctv q8_0 -np 1 -t 8 -cram 0 --jinja --no-webui
+      -ngl 16 --fit off -b 512 -ub 512
+      -lm mmap --lazy-mode on -ot per_layer_token_embd=CPU
+      --spec-type draft-mtp --spec-draft-n-max 2
+      -c 131072 --no-mmproj-offload --no-context-shift
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
 
   # Docling helpers: GPU, in the chat group (a docling job swaps the chat model out).
   # One granite-vision image is ~5k tokens (tiling), so the 4 slots share a unified 32k pool.
   # granite-docling needs --special: DocTags element tags (<text>, <otsl>, ...) are special tokens.
-  "granite-vision":
-    name: "Granite Vision 3.3 2B"
-    aliases: ["ibm/granite3.3-vision:2b"]
-    ttl: 120
-    cmd: |
-      ${gpu_guard} llama-server --port ${PORT}
-      -m /models/ibm-granite/granite-vision-3.3-2b-GGUF/granite-vision-3.3-2b-Q8_0.gguf
-      --mmproj /models/ibm-granite/granite-vision-3.3-2b-GGUF/mmproj-model-f16.gguf
-      -fa on --jinja --no-webui -np 4 --kv-unified
-      -ngl 99 -c 32768 --temp 0
-
-  # Granite Vision 4.1 (2026): chart/table/KVP extraction, built for docling; candidate to replace 3.3 for picture description
+  # Granite Vision 4.1 (2026): chart/table/KVP extraction; default for picture description.
   "granite-vision-4.1":
     name: "Granite Vision 4.1 4B"
     ttl: 120
@@ -244,13 +191,9 @@ routing:
           swap: true      # one member at a time
           exclusive: true # loading a member unloads other (non-persistent) groups
           members:
-            - qwen3.8-27b
             - qwen3.8-27b-gsq
-            - inkling-2-mini
-            - qwen3.6-35b-a3b
-            - flint-40b-a2.5b
-            - gemma4-26b
-            - granite-vision
+            - inkling-2-mini-pi
+            - qwen4-35b-a3b
             - granite-vision-4.1
             - granite-docling
             - colibri-big # slow NVMe-streamed tier (docs/colibri.md)

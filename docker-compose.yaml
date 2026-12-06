@@ -1,7 +1,7 @@
 services:
-  # ─────────────────────────────────────────────────────────────
-  # LLAMA-SWAP + llama.cpp (Vulkan) — replaces ollama, see ROADMAP.md
-  # ─────────────────────────────────────────────────────────────
+  # -------------------------------------------------------------
+  # LLAMA-SWAP + llama.cpp (Vulkan) - replaces ollama, see ROADMAP.md
+  # -------------------------------------------------------------
   llama-swap:
     image: ghcr.io/mostlygeek/llama-swap:v279-vulkan-b12973
     container_name: llama-swap
@@ -40,9 +40,9 @@ services:
       timeout: 5s
     restart: always
 
-  # ─────────────────────────────────────────────────────────────
-  # KOKORO TTS (CPU only, no GPU) — OpenAI-compatible /v1/audio/speech for Open Notebook podcasts on jupiter, see docs/kokoro.md
-  # ─────────────────────────────────────────────────────────────
+  # -------------------------------------------------------------
+  # KOKORO TTS (CPU only, no GPU) - OpenAI-compatible /v1/audio/speech for Open Notebook podcasts on jupiter, see docs/kokoro.md
+  # -------------------------------------------------------------
   kokoro:
     image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
     container_name: kokoro
@@ -72,9 +72,9 @@ services:
       start_period: 10s
     restart: always
 
-  # ─────────────────────────────────────────────────────────────
-  # COMFYUI (ROCm) — started by `bin/gpu-mode comfy`, see ROADMAP Phase 6; GPU arbitration with llama-swap: docs/gpu-switching.md
-  # ─────────────────────────────────────────────────────────────
+  # -------------------------------------------------------------
+  # COMFYUI (ROCm) - started by `bin/gpu-mode comfy`, see ROADMAP Phase 6; GPU arbitration with llama-swap: docs/gpu-switching.md
+  # -------------------------------------------------------------
   comfyui:
     profiles: ["comfy"]
     build: ./comfyui

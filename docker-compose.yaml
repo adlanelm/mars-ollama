@@ -1,4 +1,15 @@
 services:
+  # Local-only compression proxy. No persistent state or shared volumes.
+  headroom:
+    image: ghcr.io/headroomlabs-ai/headroom:0.45.0@sha256:50a43dfeb9d3d2c310a6ced0ff633617d9f5d9909aacfa373ea9c0de31753472
+    network_mode: host # bind loopback in the host network, not an open Docker bridge
+    environment:
+      HEADROOM_BEACON: "off"
+      HEADROOM_TELEMETRY: "off"
+      DO_NOT_TRACK: "1"
+    command: ["--host", "127.0.0.1", "--port", "8787", "--stateless", "--no-telemetry", "--openai-api-url", "http://mars.internal:11434"]
+    restart: always
+
   # -------------------------------------------------------------
   # LLAMA-SWAP + llama.cpp (Vulkan) - replaces ollama, see ROADMAP.md
   # -------------------------------------------------------------

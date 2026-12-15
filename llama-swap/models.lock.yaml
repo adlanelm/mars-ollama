@@ -85,12 +85,12 @@ models:
 - id: granite-vision-4.1
   source: hf
   repo: ibm-granite/granite-vision-4.1-4b-GGUF
-  revision: b1fa14294b0f5cac04c43076d1c4574091abf117
+  revision: 30592c8d6de142c41544b3c95b80cd06a2b3970a
   files:
   - name: granite-vision-4.1-4b-Q8_0.gguf
     role: model
-    size: 3619700288
-    sha256: 33271b8ab1bfb1bd3a2c1a6f717d52dcb5e938170ffb4d7fdb8f337228e6cca4
+    size: 3619698656
+    sha256: fc6c7888f614207b160583134e8659338493d31e9bf70289a93511fe923436bf
   - name: mmproj-model-f16.gguf
     role: mmproj
     size: 1162347936
@@ -98,17 +98,17 @@ models:
   aliases: []
 - id: inkling-2-mini
   source: hf
-  repo: bartowski/thinkingmachines_Inkling-2-Mini-GGUF
-  revision: 76d57028717ed7c63f5e90de75234cae0bc9b360
+  repo: bartowski/Inkling-2-Mini-GGUF
+  revision: ad66863fd3b7f3236c0b7a0862412c9e00f78a6e
   files:
-  - name: mmproj-thinkingmachines_Inkling-2-Mini-f16.gguf
-    role: mmproj
-    size: 639348512
-    sha256: 13d35746643982d977c5ffdb593e987768dd355b8b5531c3103d51f3f0b21df7
-  - name: thinkingmachines_Inkling-2-Mini-IQ4_XS.gguf
+  - name: Inkling-2-Mini-IQ4_XS.gguf
     role: model
     size: 15085532224
     sha256: d51e88c591bdb27bff44b8e9566dfaba4e14034cfe4f02fcd0365649ec1b8236
+  - name: mmproj-Inkling-2-Mini-f16.gguf
+    role: mmproj
+    size: 639348512
+    sha256: 13d35746643982d977c5ffdb593e987768dd355b8b5531c3103d51f3f0b21df7
   aliases:
   - inkling
 - id: inkling-2-mini-pi-lora

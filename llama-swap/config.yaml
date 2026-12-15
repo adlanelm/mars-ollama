@@ -52,8 +52,8 @@ models:
     ttl: 900
     cmd: |
       ${gpu_guard} llama-server --port ${PORT}
-      -m /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/thinkingmachines_Inkling-2-Mini-IQ4_XS.gguf
-      --mmproj /models/bartowski/thinkingmachines_Inkling-2-Mini-GGUF/mmproj-thinkingmachines_Inkling-2-Mini-f16.gguf
+      -m /models/bartowski/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_XS.gguf
+      --mmproj /models/bartowski/Inkling-2-Mini-GGUF/mmproj-Inkling-2-Mini-f16.gguf
       --lora /models/harness-hub/Inkling-2-Mini-pi-adapted-GGUF/Inkling-2-Mini-pi-adapted-lora-F16.gguf
       ${chat_common}
       -c 131072 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 8 --no-op-offload -t 8 -tb 8 -ub 256

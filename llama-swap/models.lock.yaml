@@ -65,12 +65,12 @@ models:
 - id: qwen4-35b-a3b
   source: hf
   repo: unsloth/Qwen4-35B-A3B-GGUF
-  revision: 85a51187d937d87d799be9a10fa30732ee31432c
+  revision: 3260a77d6f04ad2a5b227b1915b6a1d148140fad
   files:
   - name: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
     role: model
     size: 24719106144
-    sha256: c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8
+    sha256: df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6
   - name: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
     role: model
     size: 11520258240

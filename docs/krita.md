@@ -1,28 +1,28 @@
 # Krita + krita-ai-diffusion on the local ComfyUI
 
-How to paint with [krita-ai-diffusion](https://github.com/Acly/krita-ai-diffusion) **v1.53.0** on top of this repo's ComfyUI container (`comfyui` service, `bin/gpu-mode comfy`, port `127.0.0.1:8188`). Krita is a desktop app that you install yourself. The plugin connects to ComfyUI as a **Custom Server**, so it never installs or downloads anything on its own.
+How to paint with [krita-ai-diffusion](https://github.com/Acly/krita-ai-diffusion) **v2.0.1** (Krita 6; v1.53.0 on Krita 5 until 2026-12-16) on top of this repo's ComfyUI container (`comfyui` service, `bin/gpu-mode comfy`, port `127.0.0.1:8188`). Krita is a desktop app that you install yourself. The plugin connects to ComfyUI as a **Custom Server**, so it never installs or downloads anything on its own.
 
 Server side status (checked 2026-10-11): all required custom nodes are present, and the plugin's workload check passes for **Flux 2 Klein 4B, Z-Image, Krea 2 and Qwen Edit Plus** (Qwen-Image-Edit-2511). A test graph with MAT inpaint, OmniSR upscale and `ETN_SaveImageCache` ran successfully on the GPU. **Changed 2026-10-12 (licence, [licenses.md](licenses.md) P1-c/P2-b):** MAT (CC BY-NC) and 4x NMKD (unclear licence) were removed; the inpaint pre-fill is LaMa `big-lama.pt` (Apache-2.0) and the default upscaler is OmniSR 4x. ComfyUI lists both.
+
+Server side re-checked 2026-12-16 for plugin 2.0.1 on ComfyUI v0.49.2: all `required_custom_nodes` classes are registered and the required upscalers resolve to OmniSR (2.0's PLKSR default is optional; its search paths fall back to `OmniSR_X2`/`OmniSR_X4`). **Not yet tested in the Krita 6 GUI.**
 
 User test in Krita (Flatpak 5.3.4.1, plugin 1.53.0, 2026-10-11): connected as custom server; generate with Klein, generate with Krea 2 (6 steps), inpaint with Klein, and Upscale workspace (4x NMKD Superscale, 2x, refine off) all worked. Times in the ComfyUI log: 24–54 s per generation, 123 s for the first Klein job (model load plus a VAE decode that asked for 31.6 GB and fell back to tiled decoding), 86 s for the upscale; both long ones point to a canvas well above 1024². Use a 1024×1024 document (or selection) for normal work.
 
 ## 1. Install Krita
 
-The plugin needs Krita **5.2 or newer**. Plugin 1.x is the line for Krita 5.x; 2.x will target Krita 6 ([installation docs](https://github.com/Acly/krita-ai-diffusion/blob/v1.53.0/docs/src/content/docs/installation.mdx)). So Krita **5.3.x works with v1.53.0**.
+Plugin 2.x needs **Krita 6** (Qt6; from v1.54.0-pre on it no longer loads in Krita 5.x). The release recommends Krita 6.0.5. Flathub's `org.kde.krita` is still 5.3.5 (2026-12-16), so Krita 6 comes from pacman.
 
-Installed here: Flatpak `org.kde.krita` **5.3.4.1** (Flathub, system install). The alternative is `sudo pacman -S krita`; skip it if you already have the Flatpak.
+Installed here: `sudo pacman -S krita` → **krita 6.0.5-1.1** (CachyOS repo, 2026-12-16; the Flatpak 5.3.4.1 is gone). Native install, so there is no sandbox and `http://127.0.0.1:8188` works directly.
 
-Flatpak notes:
-- `flatpak info --show-permissions org.kde.krita` shows `shared=ipc;network;`. The sandbox shares the host network, so `http://127.0.0.1:8188` reaches the container's localhost-only port binding. No `flatpak override` is needed.
-- Plugins and plugin data live in `~/.var/app/org.kde.krita/data/krita/pykrita/` (`ai_diffusion/` plus `ai_diffusion.desktop`). The plugin's user data and logs go to `~/.var/app/org.kde.krita/data/krita/ai_diffusion/logs/client.log` (Qt AppDataLocation; `util.py`). The "View log files" link in the plugin settings opens that folder.
+- Plugins live in `~/.local/share/krita/pykrita/` (`ai_diffusion/` plus `ai_diffusion.desktop`). The plugin's user data and logs go to `~/.local/share/krita/ai_diffusion/logs/client.log` (Qt AppDataLocation). The "View log files" link in the plugin settings opens that folder.
+- Old Flatpak data (plugin 1.53.0, styles, history) is still in `~/.var/app/org.kde.krita/data/krita/`; copy styles over by hand if you want them.
 
 ## 2. Install the plugin
 
-1. Download `krita_ai_diffusion-1.53.0.zip` from <https://github.com/Acly/krita-ai-diffusion/releases/tag/v1.53.0>. Pick the plugin zip, not the source archive.
-   Check it before installing: `sha256sum krita_ai_diffusion-1.53.0.zip` must print `05b4e4072faecbcfa441a8829c97492cfe35974c92e407d0197db4e78ec91cbe` (3,140,257 bytes; the release asset digest from the GitHub API, confirmed by hashing the download).
-2. In Krita, go to **Tools > Scripts > Import Python Plugin from File...**, select the zip and answer **Yes** to enable it. This works the same in the Flatpak, which unpacks it into the `pykrita` folder above.
+1. Download `krita_ai_diffusion-2.0.1.zip` from <https://github.com/Acly/krita-ai-diffusion/releases/tag/v2.0.1>. Pick the plugin zip, not the source archive.
+   Check it before installing: `sha256sum krita_ai_diffusion-2.0.1.zip` must print `5b46e24f2b3cb2c7bbb9d343872093f394ba1991527731e6ff4cd4ab475c7cd7` (3,278,374 bytes; the release asset digest from the GitHub API, confirmed by hashing the download).
+2. In Krita, go to **Tools > Scripts > Import Python Plugin from File...**, select the zip and answer **Yes** to enable it. (Done here on 2026-12-16 by unpacking the checked zip into `~/.local/share/krita/pykrita/`; then enable it once in **Settings > Configure Krita > Python Plugin Manager > AI Image Generation**.)
 3. Restart Krita.
-   Krita itself is the Flathub build `org.kde.krita` 5.3.4.1 at Flatpak commit `3e661cda91808730da4d854b9fde688846305550808c75a9361b13d86b545eb6` (`flatpak info org.kde.krita`); to pin it, `flatpak update --commit=<commit> org.kde.krita` (add `sudo` for a system install).
 4. Open the docker with **Settings > Dockers > AI Image Generation**. Create or open a document first, because the docker is inactive without a canvas.
 
 ## 3. Connect to ComfyUI (every session)
@@ -75,7 +75,6 @@ Not installed on purpose: SD 1.5 and SDXL (with their IP-Adapter, CLIP vision an
 - **Style shows a warning or no model**: open the style and pick a checkpoint that exists on the server, or click Configure > Connection > refresh after adding models.
 - **Job stays "waiting" or fails with `gpu_busy`**: an LLM request is still running; the job starts when it ends (max 600 s, then HTTP 503). See [gpu-switching.md](gpu-switching.md#automatic-arbitration-llama-swap---comfyui).
 - **Out of memory or very slow**: check `bin/gpu-mode status` for leftover LLMs and switch to Klein. Generate at 1024² or below.
-- **Flatpak can't connect but `curl localhost:8188/system_stats` works on the host**: run `flatpak info --show-permissions org.kde.krita`. Only if `network` is missing, run `flatpak override --user --share=network org.kde.krita`.
 
 ## Licence rules for control layers (2026-10-12)
 
@@ -95,12 +94,12 @@ Assets that ship with the game may only use the control sources below. Details a
 - **Inpaint** (Remove object, Fill = Inpaint): LaMa `big-lama.pt` (Apache-2.0), OK. MAT (CC BY-NC) must not come back into `models/inpaint`.
 - **Upscale**: OmniSR 2x/3x/4x (OK). NMKD Superscale is removed.
 
-## Reference: what the plugin checks (v1.53.0)
+## Reference: what the plugin checks (v1.53.0; v2.0.1 differences noted)
 
 Sources: `ai_diffusion/backend/resources.py` (architectures, `required_custom_nodes`, `search_paths`, `required_resource_ids`), `ai_diffusion/presets/models.json` (download URLs and folders), `ai_diffusion/backend/comfy_client.py` (`connect`, `discover_models`, `_check_workload`), [ComfyUI setup docs](https://github.com/Acly/krita-ai-diffusion/blob/v1.53.0/docs/src/content/docs/comfyui-setup.mdx).
 
-- **Custom nodes (required):** comfyui_controlnet_aux, ComfyUI_IPAdapter_plus, comfyui-tooling-nodes and comfyui-inpaint-nodes. ComfyUI-GGUF is optional. All are baked into `comfyui/Dockerfile` at the plugin's commits.
-- **ComfyUI version:** the plugin pins `4da9e2d` (= ComfyUI v0.33.3) only for its managed local install. For a custom server it checks node classes, not the version, so our v0.45.2 is fine.
-- **Required for every workload:** the default upscaler (`4x_NMKD-Superscale-SP_178000_G.pth`, else OmniSR 4x; here OmniSR 4x, since NMKD is deliberately absent), `OmniSR_X2_DIV2K` and the inpaint pre-fill model (`MAT_Places512_G_fp16`, else LaMa `big-lama.pt`; here LaMa: MAT is CC BY-NC and must not be put back in `models/inpaint`, because the plugin would pick it first).
+- **Custom nodes (required):** comfyui_controlnet_aux, ComfyUI_IPAdapter_plus, comfyui-tooling-nodes and comfyui-inpaint-nodes. ComfyUI-GGUF is optional. All are baked into `comfyui/Dockerfile`, since 2026-12-16 at upstream HEAD, which is at or newer than every commit v2.0.1 pins (`ai_diffusion/backend/resources.py`).
+- **ComfyUI version:** the plugin pins `4da9e2d` (= ComfyUI v0.33.3) only for its managed local install. For a custom server it checks node classes, not the version, so our v0.49.2 is fine (v2.0.1 pins ComfyUI `237920dc`, 85 commits before v0.49.2).
+- **Required for every workload:** the default upscaler (`4x_NMKD-Superscale-SP_178000_G.pth`, else OmniSR 4x; here OmniSR 4x, since NMKD is deliberately absent), `OmniSR_X2_DIV2K` (v2.0.1: required are `fast_2x`/`fast_4x`, i.e. the RealPLKSR 2x/4x files or else `OmniSR_X2`/`OmniSR_X4`; the default upscaler is no longer required) and the inpaint pre-fill model (`MAT_Places512_G_fp16`, else LaMa `big-lama.pt`; here LaMa: MAT is CC BY-NC and must not be put back in `models/inpaint`, because the plugin would pick it first).
 - **Per workload:** a diffusion model the tooling nodes identify as that architecture, plus its text encoder and VAE. Klein 4B needs `qwen_3_4b` and a `flux2` VAE. Z-Image needs `qwen_3_4b` and `ae.safetensors`. Krea 2 needs `qwen3vl_4b` and `qwen_image` VAE. Qwen Edit (Plus for 2509/2511) needs `qwen_2.5_vl_7b` and a `qwen` VAE.
 - **Discovery:** model lists come from `/object_info` loader inputs (`VAELoader`, `DualCLIPLoader`, `UpscaleModelLoader`, `INPAINT_LoadInpaintModel`, `ModelPatchLoader`, `LoraLoader`, ...). Architectures come from `/api/etn/model_info/{checkpoints,diffusion_models,unet_gguf}`. Matching is by filename substring, and files in a `krita` subfolder win ties.

@@ -89,7 +89,7 @@ services:
   comfyui:
     profiles: ["comfy"]
     build: ./comfyui
-    image: comfyui-rocm:0.45.2
+    image: comfyui-rocm:0.49.2
     container_name: comfyui
     # Same args as the Dockerfile CMD plus --reserve-vram: keeps the card's whole-card peak under ~15 GiB so the KDE desktop is not squeezed (docs/gpu-switching.md)
     command: ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--use-pytorch-cross-attention", "--disable-pinned-memory", "--cache-ram", "6", "--reserve-vram", "1.5"]
@@ -121,7 +121,7 @@ services:
   comfyui-trellis:
     profiles: ["trellis"]
     build: ./trellis
-    image: comfyui-trellis2-rocm:0.45.2-b3b9e95-clean
+    image: comfyui-trellis2-rocm:0.49.2-b3b9e95-clean
     container_name: comfyui-trellis
     devices:
       - /dev/kfd

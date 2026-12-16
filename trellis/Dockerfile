@@ -1,5 +1,5 @@
 # TRELLIS.2 (image -> textured 3D mesh) for the RX 7800 XT (gfx1101), as ComfyUI custom nodes.
-# Derived from comfyui-rocm:0.45.2 (torch 2.14.1+rocm7.2, ComfyUI v0.45.2); that image stays untouched.
+# Derived from comfyui-rocm:0.49.2 (torch 2.14.1+rocm7.2, ComfyUI v0.49.2; 0.45.2 until 2026-12-16); that image stays untouched.
 # Install: our own install.sh (every git clone pinned, gfx1101 targets); the recipe follows the one validated on RDNA3
 # by toastmanAu/trellis-2-rocm-comfyui @2c93cb94.
 # Spec and numbers: docs/trellis.md. Weights are NOT baked in: models/Trellis2 is a volume (~/llm/trellis/models).
@@ -7,7 +7,7 @@
 # installed; licence-stubs/ satisfies their module-level imports and raises on use. Colour is baked on vertices.
 # The base is its own pin: it moves only when TRELLIS is deliberately updated. A ComfyUI update builds a new
 # comfyui-rocm tag and must NOT delete this one (bin/check-updates reports 'trellis base').
-ARG COMFY_BASE=comfyui-rocm:0.45.2
+ARG COMFY_BASE=comfyui-rocm:0.49.2
 FROM ${COMFY_BASE}
 USER root
 ARG ROCM_APT=7.2
@@ -46,13 +46,13 @@ RUN bash /opt/trellis-install.sh \
 RUN cd /opt/ComfyUI/custom_nodes/ComfyUI-Trellis2-GGUF \
  && curl -fsSL https://raw.githubusercontent.com/toastmanAu/trellis-2-rocm-comfyui/${TOAST_COMMIT}/patches/06-postprocess-infinite-vertices.patch | git apply \
  # rembg was installed --no-deps by the script; add its runtime deps (u2net background removal, Apache-2.0)
- && pip install onnxruntime==1.31.0 pymatting==1.1.16 jsonschema \
+ && pip install onnxruntime==1.32.0 pymatting==1.1.16 jsonschema \
  # platformdirs: needed by pooch (rembg); it used to arrive via controlnet_aux's yapf/fvcore, dropped in a587a4c1
  && pip install platformdirs==4.13.0 \
- # Aero-Ex pins transformers==5.2.0, which rejects the base's huggingface_hub 2.2 / tokenizers 0.23.3:
- # go back to the base image's 5.19.0 (has DINOv3ViTModel).
+ # Aero-Ex pins transformers==5.2.0, which rejects the base's huggingface_hub 2.7 / tokenizers 0.23.3:
+ # keep 5.19.0 (validated; 5.27.1 from the 0.49.2 base dropped DINOv3ViTModel.rope_embeddings, which Trellis2 uses).
  && pip install --no-deps transformers==5.19.0 \
- && python -c "import transformers; from transformers import DINOv3ViTModel" \
+ && python -c "import transformers; from transformers import DINOv3ViTModel; import inspect; assert 'rope_embeddings' in inspect.getsource(DINOv3ViTModel.__init__)" \
  && pip freeze > /opt/trellis-pip-freeze.txt
 # open3d's pybind needs libusb (kept as a late layer so the compiled layers above stay cached)
 USER root

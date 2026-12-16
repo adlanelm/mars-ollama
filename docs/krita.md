@@ -4,7 +4,7 @@ How to paint with [krita-ai-diffusion](https://github.com/Acly/krita-ai-diffusio
 
 Server side status (checked 2026-10-11): all required custom nodes are present, and the plugin's workload check passes for **Flux 2 Klein 4B, Z-Image, Krea 2 and Qwen Edit Plus** (Qwen-Image-Edit-2511). A test graph with MAT inpaint, OmniSR upscale and `ETN_SaveImageCache` ran successfully on the GPU. **Changed 2026-10-12 (licence, [licenses.md](licenses.md) P1-c/P2-b):** MAT (CC BY-NC) and 4x NMKD (unclear licence) were removed; the inpaint pre-fill is LaMa `big-lama.pt` (Apache-2.0) and the default upscaler is OmniSR 4x. ComfyUI lists both.
 
-Server side re-checked 2026-12-16 for plugin 2.0.1 on ComfyUI v0.49.2: all `required_custom_nodes` classes are registered and the required upscalers resolve to OmniSR (2.0's PLKSR default is optional; its search paths fall back to `OmniSR_X2`/`OmniSR_X4`). **Not yet tested in the Krita 6 GUI.**
+Server side re-checked 2026-12-16 for plugin 2.0.1 on ComfyUI v0.49.2: all `required_custom_nodes` classes are registered. First connect in the Krita 6 GUI failed with `PluginError: Upscale 'default' for All not found`: 2.x looks up the default upscaler on connect, and its search paths are only RealPLKSR 2x or 4x NMKD (no OmniSR fallback any more). Fixed by adding the RealPLKSR 2x/4x upscalers (`Acly/PLKSR`, MIT; in `comfyui/models.txt`).
 
 User test in Krita (Flatpak 5.3.4.1, plugin 1.53.0, 2026-10-11): connected as custom server; generate with Klein, generate with Krea 2 (6 steps), inpaint with Klein, and Upscale workspace (4x NMKD Superscale, 2x, refine off) all worked. Times in the ComfyUI log: 24–54 s per generation, 123 s for the first Klein job (model load plus a VAE decode that asked for 31.6 GB and fell back to tiled decoding), 86 s for the upscale; both long ones point to a canvas well above 1024². Use a 1024×1024 document (or selection) for normal work.
 
@@ -71,7 +71,7 @@ Not installed on purpose: SD 1.5 and SDXL (with their IP-Adapter, CLIP vision an
 ## 6. Troubleshooting
 
 - **"Connection refused"**: ComfyUI is not running. Run `bin/gpu-mode comfy` and wait about 10 s (`bin/gpu-mode status` shows `COMFY running`).
-- **"Missing custom nodes" or "No supported workload"**: the connection panel lists what is missing per base model. Server side, see the container logs: `docker logs comfyui | tail -50`. Client side, see `client.log` (link in Configure > Connection). It lists every search pattern and every file found. Model filenames must contain the plugin's search pattern, for example `big-lama`, `OmniSR_X4`, `OmniSR_X2`, `qwen_3_4b`, `flux2` (VAE) or `qwen_image` (VAE). Models come from `comfyui/models.txt` and `bin/comfy-pull`. Don't rename the files.
+- **"Missing custom nodes" or "No supported workload"**: the connection panel lists what is missing per base model. Server side, see the container logs: `docker logs comfyui | tail -50`. Client side, see `client.log` (link in Configure > Connection). It lists every search pattern and every file found. Model filenames must contain the plugin's search pattern, for example `big-lama`, `2x_DF2K_Redux_RealPLKSRLayerNorm`, `OmniSR_X4`, `OmniSR_X2`, `qwen_3_4b`, `flux2` (VAE) or `qwen_image` (VAE). Models come from `comfyui/models.txt` and `bin/comfy-pull`. Don't rename the files.
 - **Style shows a warning or no model**: open the style and pick a checkpoint that exists on the server, or click Configure > Connection > refresh after adding models.
 - **Job stays "waiting" or fails with `gpu_busy`**: an LLM request is still running; the job starts when it ends (max 600 s, then HTTP 503). See [gpu-switching.md](gpu-switching.md#automatic-arbitration-llama-swap---comfyui).
 - **Out of memory or very slow**: check `bin/gpu-mode status` for leftover LLMs and switch to Klein. Generate at 1024² or below.
@@ -92,7 +92,7 @@ Assets that ship with the game may only use the control sources below. Details a
 | Canny | OpenCV, no weights | **OK** | Use as is |
 
 - **Inpaint** (Remove object, Fill = Inpaint): LaMa `big-lama.pt` (Apache-2.0), OK. MAT (CC BY-NC) must not come back into `models/inpaint`.
-- **Upscale**: OmniSR 2x/3x/4x (OK). NMKD Superscale is removed.
+- **Upscale**: OmniSR 2x/3x/4x and RealPLKSR 2x/4x (OK). NMKD Superscale is removed.
 
 ## Reference: what the plugin checks (v1.53.0; v2.0.1 differences noted)
 
@@ -100,6 +100,6 @@ Sources: `ai_diffusion/backend/resources.py` (architectures, `required_custom_no
 
 - **Custom nodes (required):** comfyui_controlnet_aux, ComfyUI_IPAdapter_plus, comfyui-tooling-nodes and comfyui-inpaint-nodes. ComfyUI-GGUF is optional. All are baked into `comfyui/Dockerfile`, since 2026-12-16 at upstream HEAD, which is at or newer than every commit v2.0.1 pins (`ai_diffusion/backend/resources.py`).
 - **ComfyUI version:** the plugin pins `4da9e2d` (= ComfyUI v0.33.3) only for its managed local install. For a custom server it checks node classes, not the version, so our v0.49.2 is fine (v2.0.1 pins ComfyUI `237920dc`, 85 commits before v0.49.2).
-- **Required for every workload:** the default upscaler (`4x_NMKD-Superscale-SP_178000_G.pth`, else OmniSR 4x; here OmniSR 4x, since NMKD is deliberately absent), `OmniSR_X2_DIV2K` (v2.0.1: required are `fast_2x`/`fast_4x`, i.e. the RealPLKSR 2x/4x files or else `OmniSR_X2`/`OmniSR_X4`; the default upscaler is no longer required) and the inpaint pre-fill model (`MAT_Places512_G_fp16`, else LaMa `big-lama.pt`; here LaMa: MAT is CC BY-NC and must not be put back in `models/inpaint`, because the plugin would pick it first).
+- **Required for every workload:** the default upscaler (`4x_NMKD-Superscale-SP_178000_G.pth`, else OmniSR 4x; here OmniSR 4x, since NMKD is deliberately absent), `OmniSR_X2_DIV2K` (v2.0.1: the default upscaler is RealPLKSR 2x, else 4x NMKD, with no OmniSR fallback, and it is needed on connect; `fast_2x`/`fast_4x` are RealPLKSR 2x/4x, else `OmniSR_X2`/`OmniSR_X4`. Here: RealPLKSR 2x/4x, since 2026-12-17) and the inpaint pre-fill model (`MAT_Places512_G_fp16`, else LaMa `big-lama.pt`; here LaMa: MAT is CC BY-NC and must not be put back in `models/inpaint`, because the plugin would pick it first).
 - **Per workload:** a diffusion model the tooling nodes identify as that architecture, plus its text encoder and VAE. Klein 4B needs `qwen_3_4b` and a `flux2` VAE. Z-Image needs `qwen_3_4b` and `ae.safetensors`. Krea 2 needs `qwen3vl_4b` and `qwen_image` VAE. Qwen Edit (Plus for 2509/2511) needs `qwen_2.5_vl_7b` and a `qwen` VAE.
 - **Discovery:** model lists come from `/object_info` loader inputs (`VAELoader`, `DualCLIPLoader`, `UpscaleModelLoader`, `INPAINT_LoadInpaintModel`, `ModelPatchLoader`, `LoraLoader`, ...). Architectures come from `/api/etn/model_info/{checkpoints,diffusion_models,unet_gguf}`. Matching is by filename substring, and files in a `krita` subfolder win ties.

@@ -19,11 +19,16 @@ unsloth/Qwen-Image-Edit-2511-GGUF qwen-image-edit-2511-Q4_K_M.gguf unet 52838251
 Comfy-Org/Qwen-Image_ComfyUI split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors text_encoders 1f12b17be14c89b026c51a91d67c32f84bb047bc cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4
 # krita-ai-diffusion v1.53.0 (docs/krita.md): filenames/folders as in the plugin's ai_diffusion/presets/models.json
 # required for every architecture: upscalers and the inpaint pre-fill model.
-# Upscale: OmniSR 2x/3x/4x (Apache-2.0). 4x NMKD Superscale is deliberately absent (no licence on its HF host), so the
-# plugin falls back to OmniSR_X4 as its default upscaler (comfy_client.py _find_upscalers).
+# Upscale: OmniSR 2x/3x/4x (Apache-2.0). 4x NMKD Superscale is deliberately absent (no licence on its HF host); plugin 1.x fell
+# back to OmniSR_X4 as its default upscaler, plugin 2.x needs RealPLKSR (below).
 Acly/Omni-SR OmniSR_X2_DIV2K.safetensors upscale_models b28a7caa0baba8669de3e49687e76e12448ea020 79408fc23203bf161faa957c4a602cc40521ed2235a72d976bd9d375e6644611
 Acly/Omni-SR OmniSR_X3_DIV2K.safetensors upscale_models b28a7caa0baba8669de3e49687e76e12448ea020 4fb0b68fc314f798d2ddcf1f3d2253045ba3d959d8b9ae270c5a99b9f862ee12
 Acly/Omni-SR OmniSR_X4_DIV2K.safetensors upscale_models b28a7caa0baba8669de3e49687e76e12448ea020 dff25e4ed392cb5cbe534d920e292063a0555df9281c54c5ec321490a2a59832
+# krita-ai-diffusion 2.x: RealPLKSR 2x is the default upscaler and there is no OmniSR fallback for it (connect fails with
+# "Upscale 'default' for All not found"); 2x/4x are also preferred over OmniSR as fast upscalers. MIT mirror of traiNNer-redux
+# weights (Apache-2.0), PLKSR code MIT; trained on DF2K like OmniSR on DIV2K (docs/licenses.md).
+Acly/PLKSR 2x_DF2K_Redux_RealPLKSRLayerNorm_450k_fp16.safetensors upscale_models 2277853e7f3d0fe0c9825951d166ff41f6b0f2be 0545ce2d2a3f3d2d9586e8971825c90722a419e01a831ef78d087d2f749aa02e
+Acly/PLKSR 4x_DF2K_Redux_RealPLKSRLayerNorm_50k_fp16.safetensors upscale_models 2277853e7f3d0fe0c9825951d166ff41f6b0f2be 0ae3482880fa0116dc1c0b4b266878d5bcc27399ca8e0b9977062e2b981b79f4
 # Inpaint pre-fill: LaMa big-lama.pt (Apache-2.0, advimman/lama), TorchScript file as linked by comfyui-inpaint-nodes.
 # MAT (CC BY-NC 4.0) must NOT be in models/inpaint: the plugin searches MAT_Places512_G_fp16 before big-lama.pt.
 url https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt inpaint 344c77bbcb158f17dd143070d1e789f38a66c04202311ae3a258ef66667a9ea9

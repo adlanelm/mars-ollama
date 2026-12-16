@@ -1,13 +1,13 @@
-# Build colibri v2.1.0 (qwen38 engine, Vulkan) inside the llama-swap image, so glibc/libvulkan match the runtime.
+# Build colibri v2.4.0 (qwen38 engine, Vulkan) inside the llama-swap image, so glibc/libvulkan match the runtime.
 # Run from the repo root (nothing is installed on the host):
 #   docker run --rm --entrypoint bash -v $PWD/colibri:/src:ro,Z -v ~/llm/colibri/bin:/out:Z \
-#     ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12679 -c 'mkdir -p /work; bash /src/build.sh'
+#     ghcr.io/mostlygeek/llama-swap:v283-vulkan-b13326 -c 'mkdir -p /work; bash /src/build.sh'
 # Local patches in colibri/patches/*.patch are applied before the build (see colibri/patches/README.md).
 set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq >/dev/null
 apt-get install -y -qq git build-essential libvulkan-dev glslc libomp-dev ca-certificates >/dev/null 2>&1
-git clone -q --branch v2.1.0 https://github.com/JustVugg/colibri /work/colibri 2>/dev/null
+git clone -q --branch v2.4.0 https://github.com/JustVugg/colibri /work/colibri 2>/dev/null
 cd /work/colibri; git rev-parse HEAD; git describe --tags
 for p in /src/patches/*.patch; do [ -e "$p" ] || continue; echo "applying $p"; git apply -p1 "$p"; done
 cd c

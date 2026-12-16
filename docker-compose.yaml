@@ -28,7 +28,7 @@ services:
       - $HOME/llm/models:/models:ro,Z
       - $HOME/llm/llama-cache:/cache:Z
       - ./llama-swap:/config:ro,Z # a directory, not the file: editors replace the inode, a file mount would go stale
-      - $HOME/llm/colibri/bin:/colibri:ro,Z # colibri v2.1.0 tree + qwen38 engine (VK=1) + shaders
+      - $HOME/llm/colibri/bin:/colibri:ro,Z # colibri v2.4.0 tree + qwen38 engine (VK=1) + shaders
       - $HOME/llm/colibri/models:/colibri-models:Z # read-write: colibri writes .coli_kv/.coli_usage/.coli_ssd here
     networks:
       ollama:

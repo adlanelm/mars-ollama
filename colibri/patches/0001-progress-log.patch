@@ -1,16 +1,16 @@
 diff --git a/c/openai_server.py b/c/openai_server.py
-index 6d9b3add..c31167c9 100644
+index 9304d9a5..8eb88dff 100644
 --- a/c/openai_server.py
 +++ b/c/openai_server.py
-@@ -6,6 +6,7 @@ import codecs
+@@ -7,6 +7,7 @@ import codecs
  import collections
  import contextlib
  import hashlib
 +import itertools
  import json
  import math
- import mimetypes
-@@ -33,6 +34,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
+ import os
+@@ -38,6 +39,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
  
  
  HERE = Path(__file__).resolve().parent
@@ -18,7 +18,7 @@ index 6d9b3add..c31167c9 100644
  
  
  def default_engine(family=None):
-@@ -7870,6 +7872,32 @@ class APIServer(ThreadingHTTPServer):
+@@ -8958,6 +8960,32 @@ class APIServer(ThreadingHTTPServer):
      def generate(self, prompt, max_tokens, temperature, top_p, on_text, *args, **kwargs):
          started = time.monotonic()
          first_output = False
@@ -51,7 +51,7 @@ index 6d9b3add..c31167c9 100644
  
          def measured(callback):
              def feed(text):
-@@ -7877,16 +7905,28 @@ class APIServer(ThreadingHTTPServer):
+@@ -8965,11 +8993,15 @@ class APIServer(ThreadingHTTPServer):
                  if text and not first_output:
                      first_output = True
                      self.scheduler.observe_timing("first_output_seconds", time.monotonic() - started)
@@ -64,9 +64,11 @@ index 6d9b3add..c31167c9 100644
 +        if progress_every > 0:
 +            sys.stderr.write("[progress] #%d started: prompt %d chars, max %s tokens\n"
 +                             % (progress_id, len(prompt), max_tokens))
+         engine = self.engine
          try:
-             stats = self.engine.generate(prompt, max_tokens, temperature, top_p,
-                                          measured(on_text), *args, **kwargs)
+             try:
+@@ -8989,6 +9021,14 @@ class APIServer(ThreadingHTTPServer):
+                                        measured(on_text), *args, **kwargs)
          finally:
              self.scheduler.observe_timing("engine_call_seconds", time.monotonic() - started)
 +            if progress_every > 0:

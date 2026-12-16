@@ -38,7 +38,7 @@ Download to `~/llm/colibri/models/`.
 
 ### Option A (preferred): bind-mount into llama-swap
 
-colibri is built from source (v2.1.0, `make qwen38 VK=1`) inside a throwaway container of the llama-swap image, so nothing is installed on the host. The output tree is bind-mounted into llama-swap; no docker socket is needed. `coli` is a Python launcher (llama-swap's image ships python3.14) that spawns the C engine `c/qwen38`.
+colibri is built from source (v2.4.0, `make qwen38 VK=1`) inside a throwaway container of the llama-swap image, so nothing is installed on the host. The output tree is bind-mounted into llama-swap; no docker socket is needed. `coli` is a Python launcher (llama-swap's image ships python3.14) that spawns the C engine `c/qwen38`.
 
 Applied (2026-10-11): the `colibri-big` entry and its `chat` group membership in [../llama-swap/config.yaml](../llama-swap/config.yaml), and two volumes on the `llama-swap` service in [../docker-compose.yaml](../docker-compose.yaml): `$HOME/llm/colibri/bin:/colibri:ro,Z` and `$HOME/llm/colibri/models:/colibri-models:Z` (read-write: colibri writes `.coli_kv`, `.coli_usage`, `.coli_ssd` there). `healthCheckTimeout` stayed at 600.
 
@@ -113,14 +113,14 @@ Containerised; nothing installed on the host. The script is [`colibri/build.sh`]
 
 ```bash
 docker run --rm --entrypoint bash -v $PWD/colibri:/src:ro,Z -v ~/llm/colibri/bin:/out:Z \
-  ghcr.io/mostlygeek/llama-swap:v275-vulkan-b12679 -c 'mkdir -p /work; bash /src/build.sh'
+  ghcr.io/mostlygeek/llama-swap:v283-vulkan-b13326 -c 'mkdir -p /work; bash /src/build.sh'
 # build.sh: apt-get install git build-essential libvulkan-dev glslc libomp-dev
-#           git clone --branch v2.1.0 https://github.com/JustVugg/colibri, git apply colibri/patches/*.patch
+#           git clone --branch v2.4.0 https://github.com/JustVugg/colibri, git apply colibri/patches/*.patch
 #           cd c && make qwen38 VK=1; copy the tree (without .git) to /out, chown 1000:1000
 ```
 
 - The llama-swap image is Ubuntu 26.04.1, so the glibc matches exactly. The release tarball was not used.
-- Tag v2.1.0 is an annotated tag; it resolves to commit `704a3f68184b78367a04cb5526e428dc2f90f05b`.
+- Tag v2.4.0 is an annotated tag; it resolves to commit `3f367b9bd0b426db1856948c0df94219e1b1a0b7` (v2.1.0 until 2026-12-16: `704a3f68184b78367a04cb5526e428dc2f90f05b`).
 - The engine is built with `-march=native`: it runs on this Ryzen 7 7700 only (fine for this host; rebuild if the CPU changes).
 - Needs only libm, libgomp and libc at link time; Vulkan is loaded with dlopen (libvulkan.so.1 is in the image).
 - `ldd /colibri/c/qwen38` and `coli --help` verified inside the llama-swap image. No GPU was used.
@@ -242,12 +242,13 @@ Tests (one request each, aux models resident, ComfyUI idle):
 |---|---|
 | Tool call (`tools`, 300-token prompt) | correct `get_weather({"city": "Stockholm"})`, `finish_reason: tool_calls`, 91 s incl. cold start |
 | Long prompt: 15,724 tokens, code at the start, question at the end | correct (`4417-KESTREL`). Prefill 3,708 s (**~4.2 tok/s**), so 128k of prompt would take ~8.5 h |
+| Long prompt on **v2.4.0** (2026-12-16): 16,579 tokens, needle at ~2/3, question at the end | correct (`7314`). Prefill 799 s (**~20.7 tok/s**, ~5x v2.1.0); min avail RAM 9 GiB, PSI 4.8, no NVMe swap ([../bench/upgrades-2026-12-16.md](../bench/upgrades-2026-12-16.md)) |
 | Image (256×256 PNG, base64 `image_url`) | correct description (red circle, blue shape bottom left, overlapping), 83 s incl. cold start. One image per request; `Q38_MAX_IMAGE_TOKENS` caps the token count |
 | Memory during the long prompt | RAM available min 4.6 GiB, container peak 10.4 GiB, NVMe swap 0 B |
 
 Thinking: the server defaults to `reasoning_effort: xhigh`. It accepts `minimal`/`low`/`medium`/`high`/`xhigh` (`none` is a 400); turn thinking off with top-level `enable_thinking: false`. Pi uses `"compat": {"thinkingFormat": "qwen", "supportsReasoningEffort": true}` for colibri-big (`pi/models.json`), which sends exactly that.
 
-Prefill is the real limit for agent use: Pi's system prompt and tools are several thousand tokens, so a first turn takes 10–20 min. Later turns reuse the cached prefix (one KV slot, so another conversation in between evicts it).
+Prefill is the real limit for agent use: Pi's system prompt and tools are several thousand tokens, so a first turn took 10–20 min on v2.1.0 (about 5x less since v2.4.0, see the v2.4.0 row above). Later turns reuse the cached prefix (one KV slot, so another conversation in between evicts it).
 
 ## Lore batch and blind comparison (2026-10-11)
 

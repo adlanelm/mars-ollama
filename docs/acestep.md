@@ -2,13 +2,13 @@
 
 **Status 2026-10-12: works.** First run on gfx1101: an 80 s instrumental takes 12–16 s (DiT only) or 30–38 s (with the 1.7B LM), plus 7 s / 24 s model load, at a whole-card VRAM peak of 13.8 GiB / 14.7 GiB (desktop included). Used for the vertical slice's station music loop (`psx-iso` `Assets/_Project/Audio/Music/station_ambient_loop.wav`, notes in `psx-iso/art-src/Audio/README.md`). Research and licence background: [gamekit docs/characters-audio-research.md](../../gamekit/docs/characters-audio-research.md) section 4.
 
-It runs as a one-shot container (`acestep-rocm:1.5-ca1e85f`, no compose service). It is **not** covered by gpu-guard / gpu_arbiter ([gpu-switching.md](gpu-switching.md)): `acestep/run.sh` refuses to start while a chat model is loaded or a ComfyUI container is up, and kills the job if VRAM goes over 15 GiB.
+It runs as a one-shot container (`acestep-rocm:1.5-2e59c9d`, no compose service). It is **not** covered by gpu-guard / gpu_arbiter ([gpu-switching.md](gpu-switching.md)): `acestep/run.sh` refuses to start while a chat model is loaded or a ComfyUI container is up, and kills the job if VRAM goes over 15 GiB.
 
 ## Files
 
 | File | What |
 |---|---|
-| [`acestep/Dockerfile`](../acestep/Dockerfile) | ubuntu 24.04 + venv + PyTorch **2.11.0+rocm7.2** (torch/torchvision/torchaudio pinned), ACE-Step clone pinned to `ca1e85fe`, upstream `requirements-rocm-linux.txt` (no torchcodec, no nano-vllm/flash-attn) plus the non-CUDA rest of `pyproject.toml`, `pip install --no-deps -e .`. `pip freeze` in `/opt/acestep-pip-freeze.txt`. Image 17 GB, build ~6 min |
+| [`acestep/Dockerfile`](../acestep/Dockerfile) | ubuntu 24.04 + venv + PyTorch **2.11.0+rocm7.2** (torch/torchvision/torchaudio pinned), ACE-Step clone pinned to `2e59c9d0`, upstream `requirements-rocm-linux.txt` (no torchcodec, no nano-vllm/flash-attn) plus the non-CUDA rest of `pyproject.toml`, `pip install --no-deps -e .`. `pip freeze` in `/opt/acestep-pip-freeze.txt`. Image 17 GB, build ~6 min |
 | [`acestep/generate.py`](../acestep/generate.py) | Our batch script (entrypoint): one generation per seed, writes `<name>_s<seed>.wav` (48 kHz stereo) + `.json` (request, all params used, LM metadata, timings, torch peak) |
 | [`acestep/run.sh`](../acestep/run.sh) | GPU pre-checks, `docker run`, 1 s VRAM sampling into `<name>.peaks.log`, watchdog (`VRAM_KILL_MIB`, default 15360) |
 | [`acestep/fetch-weights.sh`](../acestep/fetch-weights.sh) | Pinned download of the main bundle into `~/llm/acestep/checkpoints` (9.4 GB, not gated, no token) |
@@ -19,7 +19,7 @@ Why torch 2.11 and not 2.14 like `comfyui-rocm`: torchaudio's last ROCm 7.2 whee
 
 ```bash
 cd ~/devel/mars-ollama
-docker build -t acestep-rocm:1.5-ca1e85f acestep/            # once
+docker build -t acestep-rocm:1.5-2e59c9d acestep/            # once
 acestep/fetch-weights.sh                                     # once, ~9.4 GB
 acestep/run.sh --caption "dark ambient drone soundscape, beatless, ..." --duration 80 --bpm 50 \
   --keyscale "D minor" --timesignature 4 --seeds 8808,9909,1010 --name nolm --no-lm
@@ -50,7 +50,7 @@ Headroom is thin with the LM: 14.7 GiB leaves ~1.3 GiB, less than Unity or Blend
 
 | Component | Licence | Note |
 |---|---|---|
-| ACE-Step 1.5 code `ace-step/ACE-Step-1.5@ca1e85fe` | MIT (`LICENSE`, "Copyright (c) 2026 ACEStep"; `pyproject.toml` `license = MIT`) | |
+| ACE-Step 1.5 code `ace-step/ACE-Step-1.5@2e59c9d0` | MIT (`LICENSE`, "Copyright (c) 2026 ACEStep"; `pyproject.toml` `license = MIT`) | |
 | Weights `ACE-Step/Ace-Step1.5@19671f40` (turbo DiT, VAE, 5Hz LM 1.7B) | MIT (card `license: mit`, not gated). Card: outputs may be used commercially; training data "licensed", "royalty-free / no-copyright" and synthetic (MIDI-to-audio): the authors' claim | sha256: DiT `3f6e0797…`, LM `f161689d…`, VAE `da17edb6…` |
 | Bundled `Qwen3-Embedding-0.6B` (text encoder) | Apache-2.0 upstream (`Qwen/Qwen3-Embedding-0.6B@97b0c614`); the bundle has no separate licence file | sha256 `0437e45c…` |
 | LM base (5Hz LM 1.7B is fine-tuned from Qwen3-1.7B) | Apache-2.0 (`Qwen/Qwen3-1.7B@70d244cc`) | |

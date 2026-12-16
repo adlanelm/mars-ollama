@@ -6,7 +6,7 @@
 # /ckpt is mounted rw: upstream overwrites the HF copies of acestep-v15-turbo/*.py with the pinned repo's acestep/models/turbo/*.py.
 # The watchdog kills the container if whole-card VRAM stays above VRAM_KILL_MIB (default 15360) for 2 s.
 set -euo pipefail
-IMAGE=${ACESTEP_IMAGE:-acestep-rocm:1.5-ca1e85f}
+IMAGE=${ACESTEP_IMAGE:-acestep-rocm:1.5-2e59c9d}
 LLM=${LLM_URL:-http://localhost:11434}
 KILL=${VRAM_KILL_MIB:-15360}
 CARD=/sys/class/drm/card1/device

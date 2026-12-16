@@ -102,7 +102,7 @@ def main():
             "model": {"dit": a.dit, "lm": None if a.no_lm else a.lm, "quantization": None if a.no_quant else "int8_weight_only",
                       "offload_to_cpu": True, "offload_dit_to_cpu": False, "lm_backend": "pt",
                       "weights": "ACE-Step/Ace-Step1.5@19671f406d603126926c1b7e2adc169acbcade22",
-                      "code": "ace-step/ACE-Step-1.5@" + os.environ.get("ACESTEP_COMMIT", "ca1e85fe9430179831e6bc6be790c332190a3866")},
+                      "code": "ace-step/ACE-Step-1.5@" + os.environ.get("ACESTEP_COMMIT", "2e59c9d00d62c86ddb3d3b779203a20663f001f7")},
             "request": vars(a) | {"seed": seed},
             "sample_rate": audio.get("sample_rate"),
             "params_used": jsonable(audio.get("params", {})),

@@ -3,7 +3,8 @@
 # Weights are NOT in the image: they live in ~/llm/acestep/checkpoints (mounted at /ckpt), fetched by fetch-weights.sh.
 # See docs/acestep.md.
 FROM ubuntu:24.04
-ARG ACESTEP_COMMIT=ca1e85fe9430179831e6bc6be790c332190a3866
+ARG ACESTEP_COMMIT=2e59c9d00d62c86ddb3d3b779203a20663f001f7
+ENV ACESTEP_COMMIT=${ACESTEP_COMMIT}
 # torchaudio stops at 2.11.0 on the rocm7.2 index (deprecated upstream) and acestep imports it, so torch 2.11.0 to match
 ARG TORCH=2.11.0 TORCHVISION=0.26.0 TORCHAUDIO=2.11.0
 ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1

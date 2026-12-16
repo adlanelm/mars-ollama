@@ -12,7 +12,7 @@ User test in Krita (Flatpak 5.3.4.1, plugin 1.53.0, 2026-10-11): connected as cu
 
 Plugin 2.x needs **Krita 6** (Qt6; from v1.54.0-pre on it no longer loads in Krita 5.x). The release recommends Krita 6.0.5. Flathub's `org.kde.krita` is still 5.3.5 (2026-12-16), so Krita 6 comes from pacman.
 
-Installed here: `sudo pacman -S krita` → **krita 6.0.5-1.1** (CachyOS repo, 2026-12-16; the Flatpak 5.3.4.1 is gone). Native install, so there is no sandbox and `http://127.0.0.1:8188` works directly.
+Installed here: `sudo pacman -S krita python-pyqt6` → **krita 6.0.5-1.1** (CachyOS repo, 2026-12-16; the Flatpak 5.3.4.1 is gone). Native install, so there is no sandbox and `http://127.0.0.1:8188` works directly. `python-pyqt6` is only an optional dependency of the package, but without it Krita has no Python plugin support at all: no Python Plugin Manager and no AI Image Generation docker.
 
 - Plugins live in `~/.local/share/krita/pykrita/` (`ai_diffusion/` plus `ai_diffusion.desktop`). The plugin's user data and logs go to `~/.local/share/krita/ai_diffusion/logs/client.log` (Qt AppDataLocation). The "View log files" link in the plugin settings opens that folder.
 - Old Flatpak data (plugin 1.53.0, styles, history) is still in `~/.var/app/org.kde.krita/data/krita/`; copy styles over by hand if you want them.

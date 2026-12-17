@@ -1,6 +1,6 @@
 # Colibri: slow big-model tier
 
-Status: **build done, download in progress at hand-off (verify with `~/llm/colibri/verify.sh`), GPU test pending**. Config is prepared but not applied. Updated 2026-10-11. Items marked **[verify]** could not be confirmed from primary sources during research.
+Status: **in use**. colibri v2.4.0 runs Qwen3.8-Flash-Next (173 GiB in `~/llm/colibri/models/qwen38-flash-next`) as `colibri-big` in llama-swap. The config was applied and the GPU test passed on 2026-10-11, the 128k context was added on 2026-10-14, and the v2.4.0 bump was tested on 2026-12-16. Updated 2026-12-17.
 
 See also: [architecture.md](architecture.md), [gpu-switching.md](gpu-switching.md), Phase 7 in [../ROADMAP.md](../ROADMAP.md).
 

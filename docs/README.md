@@ -1,6 +1,6 @@
 # mars-ollama docs
 
-This repo runs the local AI stack: **llama-swap + llama.cpp** on `:11434`, docling-proxy, and optional GPU services. Some linked documents describe historical migration decisions; consult the live configuration for current settings. The project-local Pi setup was removed; client configuration is managed separately. Measurements: [../bench/llama-swap-results.md](../bench/llama-swap-results.md).
+This repo runs the local AI stack: **llama-swap + llama.cpp** on `:11434`, docling-proxy, and optional GPU services. Some linked documents describe historical migration decisions; consult the live configuration for current settings. Client configuration is managed separately; the repository contains the shared SearXNG helper and Pi search extension. Measurements: [../bench/llama-swap-results.md](../bench/llama-swap-results.md).
 
 | Doc | What's in it |
 |---|---|

@@ -6,6 +6,21 @@ llama-swap has **no Ollama-native API** (`/api/*`). All clients move to the Open
 
 Do this in Phase 4, after Phase 3 passes. Before changing anything, screenshot the current settings (ROADMAP Phase 0, task 4).
 
+## SearXNG search in Pi and OpenCode
+
+Both clients use `https://jupiter.internal:8888/search` with normal TLS verification and JSON output. Search terms are sent to this SearXNG instance, which may forward them to configured upstream search engines; result snippets are untrusted web content. The shared implementation is `tools/searxng/search.py`: it returns up to 10 titles, URLs and snippets and reports unavailable engines. It needs Python 3 and the system CA trust store.
+
+- Pi auto-discovers `pi/extensions/searxng.ts` through the existing `~/.pi/agent/extensions` symlink, whose previously missing repository target now exists. It exposes `searxng_search`. Other missing Pi resource symlinks were not changed.
+- OpenCode's `~/.config/opencode/opencode.json` has an added `mcp.searxng` local server running `python3 /home/adlan/devel/mars-ollama/tools/searxng/search.py --mcp`; `opencode reload` applied it. In OpenCode v2 the search is available through Code Mode as `tools.searxng.search({query: "..."})`. To deploy elsewhere, update this absolute command path. Remove the `mcp.searxng` entry to roll back OpenCode; remove the extension file or disable it in Pi to roll back Pi. Existing model defaults and Pi settings were not changed.
+
+Validation: `python3 -m unittest discover -s tests -p test_searxng.py -v` passed; `python3 tests/searxng_pi_live.py` and `python3 tests/searxng_opencode_live.py` both drove the actual client with an isolated mock model and searched the real HTTPS endpoint. Pi returned 10 results, and OpenCode completed the search via its MCP Code Mode repair path. No GPU model was used. DuckDuckGo reported CAPTCHA as an unresponsive engine during the checks; other engines returned results. `opencode mcp list` reported `searxng` connected. These tests do not establish that a real model will reliably choose the tool.
+
+## Experimental Qwen4 GSQ in Pi and OpenCode
+
+Client configuration is managed separately from this repository: Pi uses `~/.pi/agent/models.json` and OpenCode uses `~/.config/opencode/opencode.json`. Both register `mars/qwen4-35b-a3b-gsq-384k` as an opt-in model with 393216 context and 32768 maximum output tokens. Existing defaults and the separate Q4 `qwen4-35b-a3b` route remain unchanged. No sampling or compaction override is added. llama-swap must have the route applied before selecting it; client registration alone does not deploy server configuration.
+
+Pi's current 65536-token reserve gives a nominal compaction threshold above 327680 tokens, but output budgeting can clamp output early and a single oversized message may fail overflow recovery. Split or reduce large inputs; return to a session state before an oversized turn if recovery fails. OpenCode's bounded trials compacted earlier and handled an oversized fixture without a backend overflow, but substantial input reduction was observed and complete preservation was not established. These are tradeoffs, not a reliability comparison or a guarantee of 384k operation. See [the GSQ trial](../bench/qwen4-gsq-iq3-xxs-2026-12-08.md) for the measurements and limitations.
+
 ## Open WebUI
 
 Open WebUI runs in the homelab k3s. Its connection, RAG and reranker settings live in its database and are set through the admin UI. Nothing in the homelab repo needs to change.

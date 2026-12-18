@@ -121,3 +121,31 @@ models:
     size: 26752000
     sha256: cb4e8974357f1014b161a57533e6aca626fcc55a0f4300ef61c08d671bbb78dc
   aliases: []
+- id: qwen4-gsq-iq3-xxs
+  source: hf
+  repo: ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF
+  revision: 5ad37d0645bfce69cab202c1077fad1243e25bed
+  files:
+  - name: Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf
+    role: model
+    size: 15537914144
+    sha256: 6c9edd5ee7913f23bb57160408b0f9c7acf9d92354b84dcaba7bdbc0a0e5b033
+  - name: mmproj-Qwen4-35B-A3B-BF16.gguf
+    role: mmproj
+    size: 902822048
+    sha256: 93d26db1c905ea7fe0635cd85ff7622c477b94dc5d6fbe3f9926a14ad123d69a
+  aliases: []
+- id: qwen4-gsq-ngram-q8
+  source: hf
+  repo: ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF
+  revision: 5ad37d0645bfce69cab202c1077fad1243e25bed
+  files:
+  - name: mmproj-Qwen4-35B-A3B-BF16.gguf
+    role: mmproj
+    size: 902822048
+    sha256: 93d26db1c905ea7fe0635cd85ff7622c477b94dc5d6fbe3f9926a14ad123d69a
+  - name: ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf
+    role: model
+    size: 21760487616
+    sha256: 537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e
+  aliases: []

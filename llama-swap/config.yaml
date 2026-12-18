@@ -78,6 +78,22 @@ models:
       -c 131072 --no-mmproj-offload --no-context-shift
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
 
+  # Experimental 384k GSQ route; separate from the Q4 qwen4 alias. See bench/qwen4-gsq-iq3-xxs-2026-12-08.md.
+  "qwen4-35b-a3b-gsq-384k":
+    name: "Qwen4 35B-A3B GSQ IQ3_XXS (experimental, 384k, vision)"
+    ttl: 900
+    cmd: |
+      ${gpu_guard} llama-server --port ${PORT}
+      -m /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf
+      --mmproj /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/mmproj-Qwen4-35B-A3B-BF16.gguf
+      --ple /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf
+      -fa on -ctk q8_0 -ctv q8_0 -np 1 -t 8 -cram 0 --jinja --no-webui
+      -ngl 99 --n-cpu-moe 38 --fit off -b 512 -ub 512 --moe-cache-mib 0
+      -lm mmap --lazy-mode on -ot per_layer_token_embd=CPU
+      --spec-type draft-mtp --spec-draft-n-max 2
+      -c 393216 --no-mmproj-offload --no-context-shift
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
+
   # Docling helpers: GPU, in the chat group (a docling job swaps the chat model out).
   # One granite-vision image is ~5k tokens (tiling), so the 4 slots share a unified 32k pool.
   # granite-docling needs --special: DocTags element tags (<text>, <otsl>, ...) are special tokens.
@@ -194,6 +210,7 @@ routing:
             - qwen3.8-27b-gsq
             - inkling-2-mini-pi
             - qwen4-35b-a3b
+            - qwen4-35b-a3b-gsq-384k
             - granite-vision-4.1
             - granite-docling
             - colibri-big # slow NVMe-streamed tier (docs/colibri.md)

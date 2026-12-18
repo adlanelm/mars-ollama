@@ -10,7 +10,8 @@ The live file is [`llama-swap/config.yaml`](../llama-swap/config.yaml). It is th
 
 Notes:
 - Model paths follow `/models/<org>/<repo>/<file>` (the `llm-pull` layout). The embedders are copies of the Ollama blobs under `/models/ollama/<model>/<model>-F16.gguf` (see [model-downloads.md](model-downloads.md)).
-- `--fit` (default on, 1 GiB margin) decides `-ngl` and the MoE expert split, so none of the big chat models has `-ngl` or `--n-cpu-moe`.
+- `--fit` defaults on with a 1 GiB margin, but some chat entries explicitly disable it and pin placement; see the live configuration.
+- `qwen4-35b-a3b-gsq-384k` is a separate experimental GSQ IQ3_XXS route with Q8 engram and CPU BF16 projector. It reserves 393216 tokens, with 38 CPU MoE layers and MTP depth 2; it does not change `qwen4`, which remains the 131072-token Q4 route. The configured window is not a full-context reliability guarantee; see [the trial](../bench/qwen4-gsq-iq3-xxs-2026-12-08.md) for resource measurements and client/compaction limitations.
 - Sampling flags are server defaults. Clients can override them per request.
 - MTP (`--spec-type draft-mtp`) is **on for `gemma4-26b`** since 2026-10-13 (draft `mtp-gemma-4-26B-A4B-it.gguf` pinned in `models.lock.yaml`, role `draft`; `--spec-draft-n-max 4 --fit-target 2048`). First check after enabling: 78-83 tok/s on short answers, 75-78% acceptance, 14.7 GiB VRAM in use. Off for the other models. `--fit` ignores the draft's VRAM, hence the 2 GiB margin ([bench/verification-2026-10-13.md](../bench/verification-2026-10-13.md)).
 - `sendLoadingState: false`, because loading text would end up in `reasoning_content`.

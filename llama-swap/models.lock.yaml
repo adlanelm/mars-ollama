@@ -42,26 +42,6 @@ models:
     sha256: a43c7c9b11a4c1517e5bf95151960e1621d1b72f7a493364b01e386cf1aaa1d3
   aliases:
   - linux6200/bge-reranker-v2-m3:latest
-- id: qwen3.8-27b-mmproj
-  source: hf
-  repo: unsloth/Qwen3.8-27B-GGUF
-  revision: ce331efc48d5722b4b8041f72793e530eae18d9b
-  files:
-  - name: mmproj-F16.gguf
-    role: mmproj
-    size: 927607488
-    sha256: cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e
-  aliases: []
-- id: qwen3.8-27b-gsq
-  source: hf
-  repo: ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF
-  revision: d562806dbafae37109975e970aae91b43e73b440
-  files:
-  - name: Qwen3.8-27B-GSQ-RCO-IQ3_S.gguf
-    role: model
-    size: 11771546784
-    sha256: 64b53b64c7aa39f20a7e54bd80582fe595b1d745624ee8a72e92508c0326d810
-  aliases: []
 - id: qwen4-35b-a3b
   source: hf
   repo: unsloth/Qwen4-35B-A3B-GGUF

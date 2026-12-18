@@ -10,7 +10,7 @@ Do this in Phase 4, after Phase 3 passes. Before changing anything, screenshot t
 
 Both clients use `https://jupiter.internal:8888/search` with normal TLS verification and JSON output. Search terms are sent to this SearXNG instance, which may forward them to configured upstream search engines; result snippets are untrusted web content. The shared implementation is `tools/searxng/search.py`: it returns up to 10 titles, URLs and snippets and reports unavailable engines. It needs Python 3 and the system CA trust store.
 
-- Pi auto-discovers `pi/extensions/searxng.ts` through the existing `~/.pi/agent/extensions` symlink, whose previously missing repository target now exists. It exposes `searxng_search`. Other missing Pi resource symlinks were not changed.
+- Pi auto-discovers its own copy in `~/.pi/agent/extensions/searxng/` (`index.ts` plus a copy of `search.py`; since 2026-12-18 Pi has no links into this repo). It exposes `searxng_search`. `pi/extensions/searxng.ts` here is the source used by `tests/searxng_pi_live.py`; copy changes to both places.
 - OpenCode's `~/.config/opencode/opencode.json` has an added `mcp.searxng` local server running `python3 /home/adlan/devel/mars-ollama/tools/searxng/search.py --mcp`; `opencode reload` applied it. In OpenCode v2 the search is available through Code Mode as `tools.searxng.search({query: "..."})`. To deploy elsewhere, update this absolute command path. Remove the `mcp.searxng` entry to roll back OpenCode; remove the extension file or disable it in Pi to roll back Pi. Existing model defaults and Pi settings were not changed.
 
 Validation: `python3 -m unittest discover -s tests -p test_searxng.py -v` passed; `python3 tests/searxng_pi_live.py` and `python3 tests/searxng_opencode_live.py` both drove the actual client with an isolated mock model and searched the real HTTPS endpoint. Pi returned 10 results, and OpenCode completed the search via its MCP Code Mode repair path. No GPU model was used. DuckDuckGo reported CAPTCHA as an unresponsive engine during the checks; other engines returned results. `opencode mcp list` reported `searxng` connected. These tests do not establish that a real model will reliably choose the tool.
@@ -54,7 +54,7 @@ Server sampling defaults for reference (clients can override per request):
 | Model | Server default (thinking) | Override for |
 |---|---|---|
 | `qwen3.8-27b` | temp 1.0, top_p 0.95, top_k 20, min_p 0, presence 0 | Non-thinking: 0.7 / 0.8 / 20, presence 1.5 |
-| `qwen3.8-27b-gsq` | same as `qwen3.8-27b` | Same; send `reasoning_effort` low or medium (template default xhigh overthinks) |
+| ~~`qwen3.8-27b-gsq`~~ (removed 2026-12-18) | same as `qwen3.8-27b` | Same; send `reasoning_effort` low or medium (template default xhigh overthinks) |
 | `flint-40b-a2.5b` | temp 1.0, top_p 0.95, top_k 20, min_p 0 | Always thinks; cap with `thinking_budget_tokens` (0 = off). Text only |
 | `qwen3.6-35b-a3b` | temp 1.0, top_p 0.95, top_k 20, min_p 0, presence 1.5 | **Coding: temp 0.6, presence 0.** Non-thinking: 0.7 / 0.8, presence 1.5 |
 | `gemma4-26b` | temp 1.0, top_p 0.95, top_k 64 | none |

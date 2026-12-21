@@ -45,32 +45,18 @@ models:
       -c 131072 --no-mmproj-offload -fit off -ngl 99 --n-cpu-moe 8 --no-op-offload -t 8 -tb 8 -ub 256
       --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0
 
-  # MoE 35B / 3B active (Qwen4). Same setup as qwen3.6-35b-a3b but the new arch.
-  # ~20B n-gram embedding table (engram, IQ4_NL in shard 2): loads with -ot per_layer_token_embd=CPU.
-  # Lazy mmap keeps the large engram table demand-paged instead of eagerly consuming host RAM.
-  # Unlike other chat models, this overrides direct I/O; performance after swaps needs testing.
+  # Qwen4 35B / 3B active: ISTA-DASLab GSQ-RCO Q3_K, the one Qwen4 route (2026-12-21).
+  # Chosen over unsloth UD-Q4_K_XL, GSQ IQ3_XXS and Q4_K_S: bench/qwen4-gsq-k-builds-2026-12-18.md,
+  # bench/qwen4-gsq-q3k-384k-2026-12-19.md, bench/qwen4-stock-384k-2026-12-19.md.
+  # Experts of 38 of 40 layers on CPU (scalar K types decode fast there); attention, KV and 2 expert layers on GPU.
+  # Separate Q8_0 n-gram (engram) table via --ple; lazy mmap keeps it demand-paged.
   "qwen4-35b-a3b":
-    name: "Qwen4 35B-A3B (MoE, 128k, vision)"
+    name: "Qwen4 35B-A3B GSQ Q3_K (MoE, 384k, vision)"
     aliases: ["qwen4"]
     ttl: 900
     cmd: |
       ${gpu_guard} llama-server --port ${PORT}
-      -m /models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
-      --mmproj /models/unsloth/Qwen4-35B-A3B-GGUF/mmproj-F16.gguf
-      -fa on -ctk q8_0 -ctv q8_0 -np 1 -t 8 -cram 0 --jinja --no-webui
-      -ngl 16 --fit off -b 512 -ub 512
-      -lm mmap --lazy-mode on -ot per_layer_token_embd=CPU
-      --spec-type draft-mtp --spec-draft-n-max 2
-      -c 131072 --no-mmproj-offload --no-context-shift
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
-
-  # Experimental 384k GSQ route; separate from the Q4 qwen4 alias. See bench/qwen4-gsq-iq3-xxs-2026-12-08.md.
-  "qwen4-35b-a3b-gsq-384k":
-    name: "Qwen4 35B-A3B GSQ IQ3_XXS (experimental, 384k, vision)"
-    ttl: 900
-    cmd: |
-      ${gpu_guard} llama-server --port ${PORT}
-      -m /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf
+      -m /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf
       --mmproj /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/mmproj-Qwen4-35B-A3B-BF16.gguf
       --ple /models/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf
       -fa on -ctk q8_0 -ctv q8_0 -np 1 -t 8 -cram 0 --jinja --no-webui
@@ -195,7 +181,6 @@ routing:
           members:
             - inkling-2-mini-pi
             - qwen4-35b-a3b
-            - qwen4-35b-a3b-gsq-384k
             - granite-vision-4.1
             - granite-docling
             - colibri-big # slow NVMe-streamed tier (docs/colibri.md)

@@ -17,7 +17,7 @@ tool() { # model
       parameters:{type:"object",properties:{deck:{type:"integer"},sensor:{type:"string",enum:["coolant_pressure","temperature"]}},required:["deck","sensor"]}}}]}' \
     | chat | jq -c --arg m "$1" '{model:$m, finish:.choices[0].finish_reason, calls:[.choices[0].message.tool_calls[]?.function|{name,arguments}]}'; }
 
-for m in ${MODELS:-qwen4-35b-a3b qwen4-35b-a3b-gsq-384k inkling-2-mini-pi}; do
+for m in ${MODELS:-qwen4-35b-a3b inkling-2-mini-pi}; do
   vision "$m" "Transcribe the table and name the shape and its colour. Be brief." 2048
   tool "$m"
 done

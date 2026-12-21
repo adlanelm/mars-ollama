@@ -41,13 +41,13 @@ Start with a short prompt and output while reserving the intended context. Compa
 - **GPU/CPU split:** change `-ngl` or `--n-cpu-moe` separately; lower GPU offload can free VRAM for KV but may slow generation. Inkling's looped architecture uses a manual expert split and `--no-op-offload`; see [Inkling 128k results](../bench/inkling-pi-128k-deployment.md).
 - **Batch and context:** compare `-b`/`-ub` with identical prompt lengths and context. Larger batches can improve prefill but consume more VRAM. Account for output, image and tool tokens as well as input.
 - **MoE cache:** `--moe-cache-mib` is a *GPU* cache for eligible CPU-resident experts, not free memory or a host RAM cache. Check the server logs to confirm it activates. Qwen4's tested split disabled it; forcing eligibility was slower in the short test. See [Qwen4 optimization](../bench/qwen4-optimization.md) and [earlier cache sweep](../bench/moe-cache-2026-10-22.md).
-- **Qwen4:** its n-gram table is in the second shard; current settings use lazy mmap with `per_layer_token_embd=CPU`. Keep that override when testing. The measured production candidate is 16 GPU layers, 128k, one slot and MTP depth 2. `--no-kv-offload` places KV on host RAM and can make longer context fit, but the measured 256k CPU-KV decode was much slower. [Filled-context results](../bench/context-max-2026-12-05.md) distinguish 128k, 192k and 256k experiments and their limitations.
+- **Qwen4:** the current route is GSQ Q3_K with the n-gram table as a separate file (`--ple`), lazy mmap and `per_layer_token_embd=CPU`; keep those when testing. It runs `-ngl 99 --n-cpu-moe 38`, 384k, one slot, MTP depth 2. `bench/long-context-probe.py` is the filled-context recall probe used for it ([384k results](../bench/qwen4-gsq-q3k-384k-2026-12-19.md)). The older [filled-context results](../bench/context-max-2026-12-05.md) and `bench/qwen4-filled-sweep.py` are for the removed unsloth Q4 build.
 
-For a guarded **throwaway** filled-context Qwen4 probe, inspect the script before running; it contains machine-specific model paths, DRM card indices, image tag, port 18099 and container name:
+Filled-context recall probe through llama-swap, guarded by the resource monitor (it stops the probe, never llama-swap):
 
 ```bash
-mkdir -p bench/qwen4-sweep-logs
-python3 bench/qwen4-filled-sweep.py qwen4 131072 16 > /tmp/qwen4-128k-probe.log 2>&1
+setsid python3 bench/long-context-probe.py /tmp/recall.jsonl qwen4 105000 210000 &
+python3 bench/ab-monitor.py /tmp/recall-resources.jsonl $!
 ```
 
 The script fills a synthetic repeated archive, checks resource and production activity while running, and removes `context-max-probe` in `finally`. Its resource monitoring is reactive, and an external kill can bypass cleanup; check `docker ps -a --filter name=context-max-probe` afterward. The script prints the response and peaks: verify the marker, token count and stop status yourself. `bench/context-max-probe.py` is a related three-model probe; inspect its flags and swap thresholds before use. Experimental scripts describe their own limitations; don't assume their flags match production.

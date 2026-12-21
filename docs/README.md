@@ -21,38 +21,35 @@ This repo runs the local AI stack: **llama-swap + llama.cpp** on `:11434`, docli
 | [library-md.md](library-md.md) | `bin/library-md`: Calibre library to a categorised Markdown copy for local RAG: output format, conversion routes (pandoc, docling OCR), LLM classification with outdated marking, GPU rule, resumability, timings |
 | [licenses.md](licenses.md) | Licence registry for everything that can put content into the game (verdicts, conditions, revisions), already-produced assets, prioritised replacement plan, provenance tagging |
 
-## Current models (2026-12-18)
+## Current models (2026-12-21)
 
 The live list is `llama-swap/config.yaml`; files are pinned in `llama-swap/models.lock.yaml`. Chat models share one GPU slot (requesting one unloads the other); the aux models stay loaded.
 
 | ID | Model | Role |
 |---|---|---|
-| `qwen4-35b-a3b` (`qwen4`) | unsloth Qwen4-35B-A3B UD-Q4_K_XL, 128k, vision | Default chat/agent model in Pi and OpenCode |
-| `qwen4-35b-a3b-gsq-384k` | ISTA-DASLab Qwen4-35B-A3B GSQ-RCO IQ3_XXS + Q8_0 n-gram, 384k, vision | Experimental, opt-in in Pi and OpenCode |
+| `qwen4-35b-a3b` (`qwen4`) | ISTA-DASLab Qwen4-35B-A3B GSQ-RCO Q3_K + Q8_0 n-gram, 384k, vision | Default chat/agent model in Pi and OpenCode; the only Qwen4 route |
 | `inkling-2-mini-pi` | bartowski Inkling 2 Mini IQ4_XS + Pi LoRA, 128k, vision | Experimental; OpenCode's small model |
 | `granite-vision-4.1`, `granite-docling` | Granite Vision 4.1 4B, Granite Docling 258M | Docling picture description and conversion |
 | `colibri-big` (`qwen3.8-flash-next`) | Qwen3.8-Flash-Next FP8 through colibri, read from NVMe | Slow batch/overnight tier ([colibri.md](colibri.md)) |
 | `snowflake-arctic-embed2` (+ `-gpu`), `bge-reranker-v2-m3` | Embeddings and reranker | Aux, always loaded |
 
-Removed on 2026-12-18: `qwen3.8-27b-gsq`.
+Removed on 2026-12-18: `qwen3.8-27b-gsq`. Removed on 2026-12-21: the unsloth UD-Q4_K_XL Qwen4 build, `qwen4-35b-a3b-gsq-384k` (GSQ IQ3_XXS) and the GSQ Q4_K_S test build; `qwen4` now serves GSQ Q3_K.
 
-### Qwen4: Q4 vs GSQ (tested 2026-12-18)
+### Qwen4: why GSQ Q3_K (decided 2026-12-21)
 
-On quality the two routes are not distinguishable on the tests run so far, so the choice comes down to context and speed. The default stays Q4; use GSQ when you need more than 128k context. Details: [qwen4-ab-2026-12-18.md](../bench/qwen4-ab-2026-12-18.md).
+One Qwen4 route, so the GPU never swaps between Qwen4 variants. Q3_K was compared with the unsloth UD-Q4_K_XL build ("stock") and the GSQ IQ3_XXS and Q4_K_S builds, all on llama-swap v283-vulkan-b13326:
 
-| | `qwen4` (Q4) | `qwen4-35b-a3b-gsq-384k` (GSQ) |
-|---|---|---|
-| Context | 131072 | 393216 |
-| Suite, 30 tasks x 2 samples, `@low` | **97%** | **95%** |
-| Multi-turn tools / vision / tool call | 4/4 / correct / correct | 4/4 / correct / correct |
-| Decode tok/s (suite mean) | 29.4 | 36.3 |
-| Thinking tokens per task | 384 | 648 |
-| Wall s per task | 28.7 | 33.6 |
-| Peak VRAM in the run | 12.77 GiB | 11.41 GiB |
-| Cold load | memory pressure (PSI) to ~15% for a few seconds while weights page in | no pressure spike |
-| Pi + OpenCode agent runs (code fix + search, 1 sample) | all passed (8/8 hidden tests) | all passed (8/8 hidden tests) |
+| | Stock Q4 | GSQ IQ3_XXS | **GSQ Q3_K** | GSQ Q4_K_S |
+|---|---:|---:|---:|---:|
+| Suite, 30 tasks x 2 samples, `@low` | 97% | 95% | **98%** | 97% |
+| Code (16 samples) | 100% | 95% | 93% | 87% |
+| Decode tok/s, short tasks | 29.4 | 36.3 | **45.5** | 46.8 |
+| Filled 370k prompt: 3-fact recall / prefill / decode | 3/3 / 179 / 3.6 (`-ngl 8`) | 315k: 3/3 / 337 / 26 | **3/3 / 324 / 39** | not tested |
+| Model file | 37 GB | 15.5 GB | 16.6 GB | 20.9 GB |
 
-GSQ decodes faster but thinks more at `low` effort, so tasks take longer on average. Long-context runs of GSQ (80k-320k prompts, 26-33 decode tok/s) are in [qwen4-gsq-iq3-xxs-2026-12-08.md](../bench/qwen4-gsq-iq3-xxs-2026-12-08.md). Short Pi and OpenCode sessions work on both routes ([agents-qwen4-2026-12-18.md](../bench/agents-qwen4-2026-12-18.md)); Pi was faster than OpenCode throughout. With OpenCode, Q4 once pushed memory pressure to 23% while processing a 12k-token prompt; GSQ stayed under 4%. Still untested: long agent sessions and a side-by-side at filled long context.
+All passed multi-turn tools, vision, a tool call and short Pi and OpenCode code-fix and search runs. Q3_K runs at 384k with peak VRAM 12.7 GiB, memory pressure under 1% and little swap; stock Q4 needs half its GPU layers to reach 384k and then grew swap by ~2.9 GiB. On code the stock build lost no samples and Q3_K lost three (two on `c-glob`); with 2 samples per task that is not a measured difference, and the model card's larger benchmarks put both at base-model level. If real coding work shows a gap, the stock build is the fallback (re-download with `bin/llm-pull`).
+
+Records: [qwen4-ab-2026-12-18.md](../bench/qwen4-ab-2026-12-18.md), [qwen4-gsq-k-builds-2026-12-18.md](../bench/qwen4-gsq-k-builds-2026-12-18.md), [qwen4-gsq-q3k-384k-2026-12-19.md](../bench/qwen4-gsq-q3k-384k-2026-12-19.md), [qwen4-stock-384k-2026-12-19.md](../bench/qwen4-stock-384k-2026-12-19.md), [agents-qwen4-2026-12-18.md](../bench/agents-qwen4-2026-12-18.md). Still untested: long agent sessions, reasoning over real long documents, and vision at long context.
 
 ## How do I…
 

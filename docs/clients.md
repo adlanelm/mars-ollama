@@ -17,7 +17,7 @@ Validation: `python3 -m unittest discover -s tests -p test_searxng.py -v` passed
 
 ## Qwen4 (384k) in Pi and OpenCode
 
-Client configuration is managed separately from this repository: Pi uses `~/.pi/agent/models.json` and OpenCode uses `~/.config/opencode/opencode.json`. Both register `mars/qwen4-35b-a3b` (GSQ Q3_K) as the default, with 393216 context and 32768 maximum output tokens. No sampling or compaction override is added. llama-swap must have the route applied before selecting it; client registration alone does not deploy server configuration.
+Client configuration is managed separately from this repository: Pi uses `~/.pi/agent/models.json` and OpenCode uses `~/.config/opencode/opencode.json`. Both register `mars/qwen4-35b-a3b` (GSQ Q3_K) as the default, with 393216 context and 32768 maximum output tokens, and `mars/glimmer-1.5-30b` with 131072 context. No sampling or compaction override is added. llama-swap must have the route applied before selecting it; client registration alone does not deploy server configuration.
 
 Pi's current 65536-token reserve gives a nominal compaction threshold above 327680 tokens, but output budgeting can clamp output early and a single oversized message may fail overflow recovery. Split or reduce large inputs; return to a session state before an oversized turn if recovery fails. OpenCode's bounded trials compacted earlier and handled an oversized fixture without a backend overflow, but substantial input reduction was observed and complete preservation was not established. These are tradeoffs, not a reliability comparison or a guarantee of 384k operation. See [the GSQ trial](../bench/qwen4-gsq-iq3-xxs-2026-12-08.md) (IQ3_XXS, same client settings) for the measurements and limitations.
 

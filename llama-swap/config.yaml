@@ -1,4 +1,4 @@
-# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v283-vulkan-b13326).
+# llama-swap config (image ghcr.io/mostlygeek/llama-swap:v286-vulkan-b13642).
 # Schema: https://github.com/mostlygeek/llama-swap/blob/v283/docs/config.example.yaml
 # Rationale for quants and flags: docs/models.md. Files come from bin/llm-pull (llama-swap/models.lock.yaml).
 
@@ -65,6 +65,22 @@ models:
       --spec-type draft-mtp --spec-draft-n-max 2
       -c 393216 --no-mmproj-offload --no-context-shift
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0
+
+  # Muse Glimmer 1.5 30B (Meta, 2026-12-18): dense, 52 layers, 13 full-attention + 39 sliding-window (2048).
+  # Kept next to qwen4 (2026-12-24; bench/glimmer-1.5-vs-qwen4-2026-12-21.md, bench/glimmer-ista-vs-unsloth-2026-12-23.md). Dense, so the whole model stays on the GPU (UD-IQ3_M, 13.35 GB);
+  # token embedding (202k vocab, lookup only) on CPU to save VRAM; INT4 (QAT) projector on CPU.
+  # Sampling from the model card. Reasoning effort default is xhigh; clients send low..xhigh.
+  "glimmer-1.5-30b":
+    name: "Muse Glimmer 1.5 30B UD-IQ3_M (128k, vision)"
+    ttl: 900
+    cmd: |
+      ${gpu_guard} llama-server --port ${PORT}
+      -m /models/unsloth/Muse-Glimmer-1.5-30B-GGUF/Muse-Glimmer-1.5-30B-UD-IQ3_M.gguf
+      --mmproj /models/unsloth/Muse-Glimmer-1.5-30B-GGUF/mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf
+      -fa on -ctk q8_0 -ctv q8_0 -np 1 -t 8 -cram 0 --jinja --no-webui
+      -ngl 99 --fit off -b 512 -ub 512 -ot token_embd=CPU
+      -c 131072 --no-mmproj-offload --no-context-shift
+      --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0
 
   # Docling helpers: GPU, in the chat group (a docling job swaps the chat model out).
   # One granite-vision image is ~5k tokens (tiling), so the 4 slots share a unified 32k pool.
@@ -181,6 +197,7 @@ routing:
           members:
             - inkling-2-mini-pi
             - qwen4-35b-a3b
+            - glimmer-1.5-30b
             - granite-vision-4.1
             - granite-docling
             - colibri-big # slow NVMe-streamed tier (docs/colibri.md)

@@ -1,7 +1,7 @@
 services:
   # Local-only compression proxy. No persistent state or shared volumes.
   headroom:
-    image: ghcr.io/headroomlabs-ai/headroom:0.45.0@sha256:50a43dfeb9d3d2c310a6ced0ff633617d9f5d9909aacfa373ea9c0de31753472
+    image: ghcr.io/headroomlabs-ai/headroom:0.46.0@sha256:2e38696ef90c5e644f0536c1beb432f9e803080bbb22be38784223a46b9b55cc
     network_mode: host # bind loopback in the host network, not an open Docker bridge
     environment:
       HEADROOM_BEACON: "off"
@@ -14,7 +14,7 @@ services:
   # LLAMA-SWAP + llama.cpp (Vulkan) - replaces ollama, see ROADMAP.md
   # -------------------------------------------------------------
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:v283-vulkan-b13326
+    image: ghcr.io/mostlygeek/llama-swap:v286-vulkan-b13642
     container_name: llama-swap
     entrypoint: ["/app/llama-swap", "-config", "/config/config.yaml", "-listen", ":11434"] # no -watch-config: a reload restarts models mid-request (502s); apply edits with `docker compose restart llama-swap`
     mem_limit: 28g

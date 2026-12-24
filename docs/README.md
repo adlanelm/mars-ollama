@@ -28,12 +28,13 @@ The live list is `llama-swap/config.yaml`; files are pinned in `llama-swap/model
 | ID | Model | Role |
 |---|---|---|
 | `qwen4-35b-a3b` (`qwen4`) | ISTA-DASLab Qwen4-35B-A3B GSQ-RCO Q3_K + Q8_0 n-gram, 384k, vision | Default chat/agent model in Pi and OpenCode; the only Qwen4 route |
+| `glimmer-1.5-30b` | unsloth Muse Glimmer 1.5 30B UD-IQ3_M, 128k, vision | Second chat model: hard reasoning at `xhigh` ([vs Qwen4](../bench/glimmer-1.5-vs-qwen4-2026-12-21.md), [vs ISTA IQ3_S](../bench/glimmer-ista-vs-unsloth-2026-12-23.md)); switching to/from Qwen4 costs 2-3 min of memory pressure |
 | `inkling-2-mini-pi` | bartowski Inkling 2 Mini IQ4_XS + Pi LoRA, 128k, vision | Experimental; OpenCode's small model |
 | `granite-vision-4.1`, `granite-docling` | Granite Vision 4.1 4B, Granite Docling 258M | Docling picture description and conversion |
 | `colibri-big` (`qwen3.8-flash-next`) | Qwen3.8-Flash-Next FP8 through colibri, read from NVMe | Slow batch/overnight tier ([colibri.md](colibri.md)) |
 | `snowflake-arctic-embed2` (+ `-gpu`), `bge-reranker-v2-m3` | Embeddings and reranker | Aux, always loaded |
 
-Removed on 2026-12-18: `qwen3.8-27b-gsq`. Removed on 2026-12-21: the unsloth UD-Q4_K_XL Qwen4 build, `qwen4-35b-a3b-gsq-384k` (GSQ IQ3_XXS) and the GSQ Q4_K_S test build; `qwen4` now serves GSQ Q3_K.
+Removed on 2026-12-18: `qwen3.8-27b-gsq`. Removed on 2026-12-21: the unsloth UD-Q4_K_XL Qwen4 build, `qwen4-35b-a3b-gsq-384k` (GSQ IQ3_XXS) and the GSQ Q4_K_S test build; `qwen4` now serves GSQ Q3_K. Added on 2026-12-24: `glimmer-1.5-30b` (ISTA GSQ-RCO IQ3_S was tested and not kept: same hard-set score, twice the KLD).
 
 ### Qwen4: why GSQ Q3_K (decided 2026-12-21)
 
